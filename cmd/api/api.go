@@ -21,6 +21,35 @@ func (app *application) mount() http.Handler {
 
 	mux.Route("/v1", func(r chi.Router) {
 		mux.Get("/health", app.healthCheckHandler)
+
+		mux.Route("/accounts", func(r chi.Router) {
+
+			mux.Route("/auth/{provider}", func(r chi.Router) {
+				// GET /callback
+			})
+
+			mux.Route("/addresses", func(r chi.Router) {
+
+			})
+		})
+
+		mux.Route("/restaurants", func(r chi.Router) {
+
+			mux.Route("/{companyId}", func(r chi.Router) {
+
+				mux.Route("/branches", func(r chi.Router) {
+
+				})
+			})
+		})
+
+		mux.Route("/orders", func(r chi.Router) {
+
+		})
+
+		mux.Route("/vouchers", func(r chi.Router) {
+
+		})
 	})
 
 	return mux
