@@ -1,0 +1,278 @@
+// ============================================
+// ENUMS
+// ============================================
+
+enum order_status {
+  pending
+  confirmed
+  preparing
+  out_for_delivery
+  delivered
+  cancelled
+}
+
+enum item_type {
+  food
+  drink
+  dessert
+  side
+}
+
+enum voucher_scope {
+  global   // issued by the app, works everywhere
+  company  // issued by a company, works at all its branches
+  branch   // works only at specific branches
+}
+
+// ============================================
+// USERS & AUTH
+// ============================================
+
+Table users {
+  id            uuid [pk]
+  email         varchar [unique, not null]
+  first_name    varchar
+  last_name     varchar
+  phone_number  varchar [unique]
+  password_hash varchar // null if OAuth-only user
+  created_at    timestamp
+  updated_at    timestamp
+}
+
+Table connected_accounts {
+  id                  uuid [pk]
+  user_id             uuid [not null]
+  provider            varchar // google, apple
+  provider_account_id varchar
+  access_token        varchar
+  refresh_token       varchar
+  created_at          timestamp
+  updated_at          timestamp
+
+  indexes {
+    (provider, provider_account_id) [unique]
+  }
+}
+
+Table addresses {
+  id              uuid [pk]
+  user_id         uuid [not null]
+  label           varchar // "Home", "Work"
+  latitude        decimal(9,6)
+  longitude       decimal(9,6)
+  governorate     varchar
+  area            varchar
+  block           varchar
+  street          varchar
+  building_number varchar
+  floor           varchar
+  apartment       varchar
+  notes           text
+  created_at      timestamp
+  updated_at      timestamp
+}
+
+// ============================================
+// COMPANIES & BRANCHES
+// ============================================
+
+Table companies {
+  id          uuid [pk]
+  name        varchar [not null]
+  description text
+  logo_url    varchar
+  legal_name  varchar
+  website_url varchar
+  social_urls jsonb // {"instagram": "...", "x": "..."}
+  created_at  timestamp
+  updated_at  timestamp
+}
+
+Table cuisines {
+  id   uuid [pk]
+  name varchar [unique, not null] // "Lebanese", "Indian", "Burgers"
+}
+
+Table company_cuisines {
+  company_id uuid [not null]
+  cuisine_id uuid [not null]
+
+  indexes {
+    (company_id, cuisine_id) [pk]
+  }
+}
+
+Table branches {
+  id                  uuid [pk]
+  company_id          uuid [not null]
+  branch_name         varchar [note: "area_name Branch"]
+  latitude            decimal(9,6)
+  longitude           decimal(9,6)
+  governorate         varchar
+  area                varchar
+  block               varchar
+  street              varchar
+  building_number     varchar
+  phone_numbers       text[]
+  email               varchar
+  is_accepting_orders bool // manual override switch
+  delivery_time_min   int  // minutes
+  delivery_time_max   int  // minutes
+  min_order_fils      int  // 1.500 KD = 1500
+  delivery_fee_fils   int
+  pre_order           bool
+  payment_methods     "text[]" // cash, knet, card
+  created_at          timestamp
+  updated_at          timestamp
+}
+
+Table branch_hours {
+  id          uuid [pk]
+  branch_id   uuid [not null]
+  day_of_week int  // 0=Sunday .. 6=Saturday
+  opens_at    time
+  closes_at   time
+}
+
+// ============================================
+// MENU
+// ============================================
+
+Table menu_categories {
+  id         uuid [pk]
+  branch_id  uuid [not null]
+  name       varchar [not null]
+  sort_order int
+}
+
+Table items {
+  id            uuid [pk]
+  category_id   uuid [not null]
+  name          varchar [not null]
+  description   text
+  image_url     varchar
+  price_fils    int [not null]
+  item_type     item_type
+  is_spicy      bool
+  calories      int  // nullable
+  is_available  bool
+  created_at    timestamp
+  updated_at    timestamp
+}
+
+Table item_options {
+  id               uuid [pk]
+  item_id          uuid [not null]
+  name             varchar // "Large", "Extra cheese"
+  group_name       varchar // "Size", "Add-ons"
+  extra_price_fils int
+}
+
+// ============================================
+// VOUCHERS
+// ============================================
+
+Table vouchers {
+  id                uuid [pk]
+  code              varchar [unique, not null]
+  scope             voucher_scope [not null]
+  company_id        uuid // null unless scope = company/branch
+  discount_type     varchar // percent, fixed
+  discount_value    int     // percent or fils
+  min_order_fils    int
+  max_uses          int  // total, null = unlimited
+  max_uses_per_user int  // usually 1
+  used_count        int
+  starts_at         timestamp
+  expires_at        timestamp
+  is_active         bool
+}
+
+Table voucher_branches {
+  voucher_id uuid [not null]
+  branch_id  uuid [not null]
+
+  indexes {
+    (voucher_id, branch_id) [pk]
+  }
+}
+
+Table voucher_redemptions {
+  id         uuid [pk]
+  voucher_id uuid [not null]
+  user_id    uuid [not null]
+  order_id   uuid [not null]
+  created_at timestamp
+}
+
+// ============================================
+// ORDERS
+// ============================================
+
+Table orders {
+  id                   uuid [pk]
+  user_id              uuid [not null]
+  branch_id            uuid [not null]
+  voucher_id           uuid // nullable, one voucher per order
+  address_id           uuid
+  // --- address snapshot (frozen at order time) ---
+  address_text         text
+  latitude             decimal(9,6)
+  longitude            decimal(9,6)
+  // -----------------------------------------------
+  status               order_status
+  include_cutlery      bool
+  special_instructions text
+  subtotal_fils        int
+  delivery_fee_fils    int
+  discount_fils        int
+  total_fils           int
+  created_at           timestamp
+  updated_at           timestamp
+}
+
+Table order_items {
+  id              uuid [pk]
+  order_id        uuid [not null]
+  item_id         uuid
+  item_name       varchar // snapshot
+  unit_price_fils int     // snapshot
+  quantity        int [not null]
+  options         jsonb   // snapshot of chosen options
+  notes           text
+}
+
+// ============================================
+// RELATIONSHIPS
+// ============================================
+
+// Users & auth
+Ref: users.id < connected_accounts.user_id
+Ref: users.id < addresses.user_id
+Ref: users.id < orders.user_id
+
+// Companies & branches
+Ref: companies.id < branches.company_id
+Ref: companies.id < company_cuisines.company_id
+Ref: cuisines.id < company_cuisines.cuisine_id
+Ref: branches.id < branch_hours.branch_id
+
+// Menu
+Ref: branches.id < menu_categories.branch_id
+Ref: menu_categories.id < items.category_id
+Ref: items.id < item_options.item_id
+
+// Vouchers
+Ref: companies.id < vouchers.company_id
+Ref: vouchers.id < voucher_branches.voucher_id
+Ref: branches.id < voucher_branches.branch_id
+Ref: vouchers.id < voucher_redemptions.voucher_id
+Ref: users.id < voucher_redemptions.user_id
+Ref: orders.id - voucher_redemptions.order_id
+
+// Orders
+Ref: branches.id < orders.branch_id
+Ref: vouchers.id < orders.voucher_id
+Ref: addresses.id < orders.address_id
+Ref: orders.id < order_items.order_id
+Ref: items.id < order_items.item_id

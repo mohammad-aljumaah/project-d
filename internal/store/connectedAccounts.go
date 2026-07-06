@@ -1,15 +1,26 @@
 package store
 
-import "database/sql"
+import (
+	"database/sql"
+	"time"
+
+	"github.com/google/uuid"
+)
+
+type Provider string
+
+const (
+	ProviderGoogle Provider = "google"
+	ProviderApple  Provider = "apple"
+)
 
 type ConnectedAccount struct {
-	UserID            int64  `json:"user_id"`
-	Provider          string `json:"provider"`
-	ProviderAccountID string `json:"provider_account_id"`
-	AccessToken       string `json:"access_token"`
-	RefreshToken      string `json:"refresh_token"`
-	CreatedAt         string `json:"created_at"`
-	UpdatedAt         string `json:"updated_at"`
+	ID                uuid.UUID `json:"id"`
+	UserID            uuid.UUID `json:"user_id"`
+	Provider          Provider  `json:"provider"`
+	ProviderAccountID string    `json:"provider_account_id"`
+	CreatedAt         time.Time `json:"created_at"`
+	UpdatedAt         time.Time `json:"updated_at"`
 }
 
 type ConnectedAccountsStore struct {
