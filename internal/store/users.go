@@ -3,9 +3,11 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/lib/pq"
 )
 
 type UserStatus string
@@ -36,5 +38,34 @@ type UsersStore struct {
 }
 
 func (s *UsersStore) Create(ctx context.Context, user *User) error {
+
+	query := `
+    INSERT INTO users (email, first_name, last_name, phone_number, password_hash)
+    VALUES ($1, $2, $3, $4, $5)
+    RETURNING id, status, created_at, updated_at
+	`
+
+	err := s.db.QueryRowContext(ctx, query,
+		user.Email,
+		user.FirstName,
+		user.LastName,
+		user.PhoneNumber,
+		user.PasswordHash,
+	).Scan(
+		&user.ID,
+		&user.Status,
+		&user.CreatedAt,
+		&user.UpdatedAt,
+	)
+
+	if err != nil {
+		var pqErr *pq.Error
+		if errors.As(err, &pqErr) && pqErr.Code == "23505" {
+			return ErrDuplicate
+		}
+
+		return err
+	}
+
 	return nil
 }

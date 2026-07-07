@@ -1,6 +1,7 @@
 package store
 
 import (
+	"context"
 	"database/sql"
 	"time"
 
@@ -29,4 +30,58 @@ type Address struct {
 
 type AddressesStore struct {
 	db *sql.DB
+}
+
+func (s *AddressesStore) Create(ctx context.Context, address *Address) error {
+
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	// If this address is the default address for the user, set all other addresses to not default
+	if address.IsDefault {
+
+		_, err = tx.ExecContext(ctx,
+			`UPDATE addresses SET is_default = false WHERE user_id = $1 AND deleted_at IS NULL`,
+			address.UserID,
+		)
+
+		if err != nil {
+			return err
+		}
+	}
+
+	query := `
+    INSERT INTO addresses (user_id, label, latitude, longitude, governorate, area, block, street, building_number, floor, apartment, notes, is_default)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+    RETURNING id, created_at, updated_at
+	`
+
+	err = tx.QueryRowContext(ctx, query,
+		address.UserID,
+		address.Label,
+		address.Latitude,
+		address.Longitude,
+		address.Governorate,
+		address.Area,
+		address.Block,
+		address.Street,
+		address.BuildingNumber,
+		address.Floor,
+		address.Apartment,
+		address.Notes,
+		address.IsDefault,
+	).Scan(
+		&address.ID,
+		&address.CreatedAt,
+		&address.UpdatedAt,
+	)
+
+	if err != nil {
+		return err
+	}
+
+	return tx.Commit()
 }

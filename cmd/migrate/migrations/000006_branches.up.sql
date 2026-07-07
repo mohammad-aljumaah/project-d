@@ -2,7 +2,7 @@ CREATE TABLE branches
 (
     id                  UUID PRIMARY KEY     DEFAULT gen_random_uuid(),
     company_id          UUID        NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
-    name                TEXT        NOT NULL,              -- 'Salmiya Branch'
+    name                TEXT        NOT NULL UNIQUE,              -- 'Salmiya Branch'
     latitude            NUMERIC(9, 6),
     longitude           NUMERIC(9, 6),
     governorate         TEXT        NOT NULL,

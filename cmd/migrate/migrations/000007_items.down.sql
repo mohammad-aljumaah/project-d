@@ -1,0 +1,5 @@
+DROP TABLE IF EXISTS item_options;
+DROP TABLE IF EXISTS items;
+DROP TABLE IF EXISTS menu_categories;
+DROP TYPE IF EXISTS spice_level;
+DROP TYPE IF EXISTS item_type;
