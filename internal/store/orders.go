@@ -61,11 +61,11 @@ type SelectedOption struct {
 	ExtraPriceFils int    `json:"extra_price_fils"` // snapshot
 }
 
-type OrdersStore struct {
+type OrderStore struct {
 	db *sql.DB
 }
 
-func (s *OrdersStore) Create(ctx context.Context, o *Order) error {
+func (s *OrderStore) Create(ctx context.Context, o *Order) error {
 
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

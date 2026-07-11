@@ -6,8 +6,13 @@ import (
 	"time"
 )
 
+type databaseDriverNameKey string
+
+const postgresDriver databaseDriverNameKey = "postgres"
+
 func New(dsn string, maxOpenConns, maxIdleConns int, maxIdleTime string) (*sql.DB, error) {
-	db, err := sql.Open("postgres", dsn)
+
+	db, err := sql.Open(string(postgresDriver), dsn)
 
 	if err != nil {
 		return nil, err

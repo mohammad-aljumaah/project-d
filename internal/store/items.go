@@ -63,11 +63,11 @@ type ItemOption struct {
 	IsAvailable    bool      `json:"is_available"`
 }
 
-type ItemsStore struct {
+type ItemStore struct {
 	db *sql.DB
 }
 
-func (s *ItemsStore) Create(ctx context.Context, item *Item) error {
+func (s *ItemStore) Create(ctx context.Context, item *Item) error {
 
 	query := `
         INSERT INTO items (

@@ -28,11 +28,11 @@ type Address struct {
 	UpdatedAt      time.Time  `json:"updated_at"`
 }
 
-type AddressesStore struct {
+type AddressStore struct {
 	db *sql.DB
 }
 
-func (s *AddressesStore) Create(ctx context.Context, address *Address) error {
+func (s *AddressStore) Create(ctx context.Context, a *Address) error {
 
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -40,12 +40,12 @@ func (s *AddressesStore) Create(ctx context.Context, address *Address) error {
 	}
 	defer tx.Rollback()
 
-	// If this address is the default address for the user, set all other addresses to not default
-	if address.IsDefault {
+	// If this is the default a for the user, set all other addresses to not default
+	if a.IsDefault {
 
 		_, err = tx.ExecContext(ctx,
 			`UPDATE addresses SET is_default = false WHERE user_id = $1 AND deleted_at IS NULL`,
-			address.UserID,
+			a.UserID,
 		)
 
 		if err != nil {
@@ -56,27 +56,28 @@ func (s *AddressesStore) Create(ctx context.Context, address *Address) error {
 	query := `
     INSERT INTO addresses (user_id, label, latitude, longitude, governorate, area, block, street, building_number, floor, apartment, notes, is_default)
     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
-    RETURNING id, created_at, updated_at
+    RETURNING id, is_default, created_at, updated_at
 	`
 
 	err = tx.QueryRowContext(ctx, query,
-		address.UserID,
-		address.Label,
-		address.Latitude,
-		address.Longitude,
-		address.Governorate,
-		address.Area,
-		address.Block,
-		address.Street,
-		address.BuildingNumber,
-		address.Floor,
-		address.Apartment,
-		address.Notes,
-		address.IsDefault,
+		a.UserID,
+		a.Label,
+		a.Latitude,
+		a.Longitude,
+		a.Governorate,
+		a.Area,
+		a.Block,
+		a.Street,
+		a.BuildingNumber,
+		a.Floor,
+		a.Apartment,
+		a.Notes,
+		a.IsDefault,
 	).Scan(
-		&address.ID,
-		&address.CreatedAt,
-		&address.UpdatedAt,
+		&a.ID,
+		&a.IsDefault,
+		&a.CreatedAt,
+		&a.UpdatedAt,
 	)
 
 	if err != nil {

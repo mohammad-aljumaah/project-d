@@ -10,29 +10,43 @@ import (
 	"github.com/lib/pq"
 )
 
+type PaymentMethod string
+
+const (
+	PaymentMethodCash       PaymentMethod = "cash"
+	PaymentMethodKnet       PaymentMethod = "knet"
+	PaymentMethodVisa       PaymentMethod = "visa"
+	PaymentMethodMastercard PaymentMethod = "mastercard"
+	PaymentMethodAmex       PaymentMethod = "amex"
+	PaymentMethodApplePay   PaymentMethod = "apple_pay"
+	PaymentMethodGooglePay  PaymentMethod = "google_pay"
+	PaymentMethodSamsungPay PaymentMethod = "samsung_pay"
+	PaymentMethodPaypal     PaymentMethod = "paypal"
+)
+
 type Branch struct {
-	ID                uuid.UUID     `json:"id"`
-	CompanyID         uuid.UUID     `json:"company_id"`
-	Name              string        `json:"name"`
-	Latitude          *float64      `json:"latitude"`
-	Longitude         *float64      `json:"longitude"`
-	Governorate       string        `json:"governorate"`
-	Area              string        `json:"area"`
-	Block             *string       `json:"block"`
-	Street            *string       `json:"street"`
-	BuildingNumber    *string       `json:"building_number"`
-	PhoneNumbers      []string      `json:"phone_numbers"`
-	Email             *string       `json:"email"`
-	IsAcceptingOrders bool          `json:"is_accepting_orders"`
-	DeliveryTimeMin   *int          `json:"delivery_time_min"`
-	DeliveryTimeMax   *int          `json:"delivery_time_max"`
-	MinOrderFils      int           `json:"min_order_fils"`
-	DeliveryFeeFils   int           `json:"delivery_fee_fils"`
-	PreOrder          bool          `json:"pre_order"`
-	PaymentMethods    []string      `json:"payment_methods"`
-	Hours             []BranchHours `json:"hours,omitempty"`
-	CreatedAt         time.Time     `json:"created_at"`
-	UpdatedAt         time.Time     `json:"updated_at"`
+	ID                uuid.UUID      `json:"id"`
+	CompanyID         uuid.UUID      `json:"company_id"`
+	Name              string         `json:"name"`
+	Latitude          *float64       `json:"latitude"`
+	Longitude         *float64       `json:"longitude"`
+	Governorate       string         `json:"governorate"`
+	Area              string         `json:"area"`
+	Block             *string        `json:"block"`
+	Street            *string        `json:"street"`
+	BuildingNumber    *string        `json:"building_number"`
+	PhoneNumbers      []string       `json:"phone_numbers"`
+	Email             *string        `json:"email"`
+	IsAcceptingOrders bool           `json:"is_accepting_orders"`
+	DeliveryTimeMin   *int           `json:"delivery_time_min"`
+	DeliveryTimeMax   *int           `json:"delivery_time_max"`
+	MinOrderFils      int            `json:"min_order_fils"`
+	DeliveryFeeFils   int            `json:"delivery_fee_fils"`
+	PreOrder          bool           `json:"pre_order"`
+	PaymentMethods    PaymentMethods `json:"payment_methods"`
+	Hours             []BranchHours  `json:"hours,omitempty"`
+	CreatedAt         time.Time      `json:"created_at"`
+	UpdatedAt         time.Time      `json:"updated_at"`
 }
 
 type BranchHours struct {
@@ -43,17 +57,47 @@ type BranchHours struct {
 	ClosesAt  string    `json:"closes_at"`   // "23:00:00"
 }
 
-type BranchesStore struct {
+type BranchStore struct {
 	db *sql.DB
 }
 
-func (s *BranchesStore) Create(ctx context.Context, b *Branch) error {
+type PaymentMethods []PaymentMethod
+
+func (p PaymentMethods) Strings() []string {
+	paymentMethod := make([]string, 0, len(p))
+
+	for _, method := range p {
+		paymentMethod = append(paymentMethod, string(method))
+	}
+
+	return paymentMethod
+}
+
+func (p PaymentMethods) Validate() error {
+	for _, method := range p {
+		switch method {
+		case PaymentMethodCash, PaymentMethodKnet, PaymentMethodMastercard, PaymentMethodAmex, PaymentMethodVisa,
+			PaymentMethodApplePay, PaymentMethodGooglePay, PaymentMethodSamsungPay, PaymentMethodPaypal:
+			continue
+		default:
+			return errors.New("invalid payment method")
+		}
+	}
+
+	return nil
+}
+
+func (s *BranchStore) Create(ctx context.Context, b *Branch) error {
 
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
+
+	if err = b.PaymentMethods.Validate(); err != nil {
+		return err
+	}
 
 	query := `
     	INSERT INTO branches (
@@ -81,7 +125,7 @@ func (s *BranchesStore) Create(ctx context.Context, b *Branch) error {
 		b.MinOrderFils,
 		b.DeliveryFeeFils,
 		b.PreOrder,
-		pq.Array(b.PaymentMethods),
+		pq.Array(b.PaymentMethods.Strings()),
 	).Scan(
 		&b.ID,
 		&b.IsAcceptingOrders,
@@ -92,7 +136,7 @@ func (s *BranchesStore) Create(ctx context.Context, b *Branch) error {
 	if err != nil {
 		var pqErr *pq.Error
 		if errors.As(err, &pqErr) && pqErr.Code == "23505" {
-			return ErrDuplicate
+			return ErrConflict
 		}
 		return err
 	}

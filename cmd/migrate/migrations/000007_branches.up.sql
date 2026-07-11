@@ -21,7 +21,23 @@ CREATE TABLE branches
     payment_methods     TEXT[]      NOT NULL DEFAULT '{}', -- 'cash','knet','card'
     created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
+
+    CONSTRAINT branches_payment_methods_check CHECK (
+        payment_methods <@ ARRAY[
+            'cash',
+            'knet',
+            'visa',
+            'mastercard',
+            'amex',
+            'apple_pay',
+            'google_pay',
+            'samsung_pay',
+            'paypal'
+            ]::TEXT[]
+    )
 );
+
+
 
 CREATE INDEX idx_branches_company_id ON branches (company_id);
 

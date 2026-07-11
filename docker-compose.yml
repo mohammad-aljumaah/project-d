@@ -7,7 +7,7 @@ services:
     container_name: postgres-db
     environment:
       POSTGRES_USER: admin
-      POSTGRES_PASSWORD: adminpassword
+      POSTGRES_PASSWORD: adminPass
       POSTGRES_DB: db
     volumes:
       - db-data:/var/lib/postgresql/data

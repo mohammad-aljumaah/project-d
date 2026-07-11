@@ -10,7 +10,7 @@ CREATE TABLE orders
     branch_id            UUID         NOT NULL REFERENCES branches (id),
     voucher_id           UUID REFERENCES vouchers (id),
     address_id           UUID REFERENCES addresses (id),
-    -- address snapshot (frozen at order time)
+    -- a snapshot (frozen at order time)
     address_text         TEXT         NOT NULL,
     latitude             NUMERIC(9, 6),
     longitude            NUMERIC(9, 6),

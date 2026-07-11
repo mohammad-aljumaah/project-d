@@ -26,11 +26,11 @@ type ConnectedAccount struct {
 	UpdatedAt         time.Time `json:"updated_at"`
 }
 
-type ConnectedAccountsStore struct {
+type ConnectedAccountStore struct {
 	db *sql.DB
 }
 
-func (s *ConnectedAccountsStore) Create(ctx context.Context, account *ConnectedAccount) error {
+func (s *ConnectedAccountStore) Create(ctx context.Context, account *ConnectedAccount) error {
 
 	query := `
     INSERT INTO connected_accounts (user_id, provider, provider_account_id)
@@ -51,7 +51,7 @@ func (s *ConnectedAccountsStore) Create(ctx context.Context, account *ConnectedA
 	if err != nil {
 		var pqErr *pq.Error
 		if errors.As(err, &pqErr) && pqErr.Code == "23505" {
-			return ErrDuplicate
+			return ErrConflict
 		}
 
 		return err

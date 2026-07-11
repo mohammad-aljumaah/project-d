@@ -21,3 +21,7 @@ migrate-down:
 .PHONY: migration
 migration:
 	migrate create -seq -ext sql -dir $(MIGRATIONS_PATH) $(name)
+
+.PHONY: seed
+seed:
+	@set DB_ADDR=postgres://admin:adminpass@localhost:5433/social?sslmode=disable&& go run cmd/migrate/seed/main.go

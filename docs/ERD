@@ -215,7 +215,7 @@ Table orders {
   branch_id            uuid [not null]
   voucher_id           uuid // nullable, one voucher per order
   address_id           uuid
-  // --- address snapshot (frozen at order time) ---
+  // --- a snapshot (frozen at order time) ---
   address_text         text
   latitude             decimal(9,6)
   longitude            decimal(9,6)

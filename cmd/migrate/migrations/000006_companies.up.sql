@@ -12,7 +12,6 @@ CREATE TABLE companies
     contact_email    TEXT           NOT NULL,
     contact_phone    TEXT           NOT NULL,
     status           company_status NOT NULL DEFAULT 'pending',
-    rejection_reason TEXT,
     reviewed_at      TIMESTAMPTZ,
     created_at       TIMESTAMPTZ    NOT NULL DEFAULT NOW(),
     updated_at       TIMESTAMPTZ    NOT NULL DEFAULT NOW()

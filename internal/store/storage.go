@@ -4,16 +4,26 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"time"
+
+	"github.com/google/uuid"
 )
 
 var (
-	ErrNotFound  = errors.New("resource not found")
-	ErrDuplicate = errors.New("resource already exists")
+	ErrNotFound = errors.New("resource not found")
+	ErrConflict = errors.New("resource already exists")
+)
+
+const (
+	QueryTimeoutDuration = 5 * time.Second
 )
 
 type Storage struct {
 	Users interface {
 		Create(context.Context, *User) error
+		GetByID(context.Context, uuid.UUID) (*User, error)
+		Update(context.Context, *User) error
+		Delete(context.Context, uuid.UUID) error
 	}
 	ConnectedAccounts interface {
 		Create(context.Context, *ConnectedAccount) error
@@ -40,13 +50,13 @@ type Storage struct {
 
 func NewStorage(db *sql.DB) Storage {
 	return Storage{
-		Users:             &UsersStore{db},
-		ConnectedAccounts: &ConnectedAccountsStore{db},
-		Address:           &AddressesStore{db},
-		Companies:         &CompaniesStore{db},
-		Branches:          &BranchesStore{db},
-		Items:             &ItemsStore{db},
-		Vouchers:          &VouchersStore{db},
-		Orders:            &OrdersStore{db},
+		Users:             &UserStore{db},
+		ConnectedAccounts: &ConnectedAccountStore{db},
+		Address:           &AddressStore{db},
+		Companies:         &CompanyStore{db},
+		Branches:          &BranchStore{db},
+		Items:             &ItemStore{db},
+		Vouchers:          &VoucherStore{db},
+		Orders:            &OrderStore{db},
 	}
 }

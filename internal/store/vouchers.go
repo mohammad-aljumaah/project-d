@@ -89,11 +89,11 @@ type VoucherRedemption struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
-type VouchersStore struct {
+type VoucherStore struct {
 	db *sql.DB
 }
 
-func (s *VouchersStore) Create(ctx context.Context, v *Voucher) error {
+func (s *VoucherStore) Create(ctx context.Context, v *Voucher) error {
 
 	if err := v.Validate(); err != nil {
 		return err
@@ -137,7 +137,7 @@ func (s *VouchersStore) Create(ctx context.Context, v *Voucher) error {
 	if err != nil {
 		var pqErr *pq.Error
 		if errors.As(err, &pqErr) && pqErr.Code == "23505" {
-			return ErrDuplicate
+			return ErrConflict
 		}
 		return err
 	}
