@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"project-d-backend/internal/auth"
 	"project-d-backend/internal/db"
 	"project-d-backend/internal/env"
@@ -63,7 +64,12 @@ func main() {
 	// Logger
 
 	logger := zap.Must(zap.NewProduction()).Sugar()
-	defer logger.Sync()
+	defer func(logger *zap.SugaredLogger) {
+		err := logger.Sync()
+		if err != nil {
+			logger.Error(err)
+		}
+	}(logger)
 
 	// Main Database
 	dbConfig, err := db.New(
@@ -76,7 +82,12 @@ func main() {
 		logger.Fatal(err)
 	}
 
-	defer dbConfig.Close()
+	defer func(dbConfig *sql.DB) {
+		err := dbConfig.Close()
+		if err != nil {
+			logger.Error(err)
+		}
+	}(dbConfig)
 	logger.Info("database connection pool established")
 
 	// Cache
@@ -85,7 +96,12 @@ func main() {
 		rdb = cache.NewRedisClient(cfg.redisCfg.addr, cfg.redisCfg.pw, cfg.redisCfg.db)
 		logger.Info("redis cache connection established")
 
-		defer rdb.Close()
+		defer func(rdb *redis.Client) {
+			err := rdb.Close()
+			if err != nil {
+				logger.Error(err)
+			}
+		}(rdb)
 	}
 
 	// Rate limiter
