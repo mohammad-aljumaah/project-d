@@ -1,4 +1,5 @@
 include .env
+export
 
 MIGRATIONS_PATH = ./cmd/migrate/migrations
 

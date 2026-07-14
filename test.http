@@ -1,0 +1,4 @@
+### GET request to check the server
+GET http://localhost:8080/v1/health
+
+###

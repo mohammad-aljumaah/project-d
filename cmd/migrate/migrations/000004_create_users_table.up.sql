@@ -11,12 +11,14 @@ CREATE TABLE users
     email_verified_at        TIMESTAMPTZ,
     phone_number_verified_at TIMESTAMPTZ,
     status                   user_status NOT NULL DEFAULT 'active',
-    role_id                  BIGINT           NOT NULL DEFAULT 1 REFERENCES roles(id),
+    role_id                  BIGINT      NOT NULL DEFAULT 1 REFERENCES roles(id),
     deleted_at               TIMESTAMPTZ,
     created_at               TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at               TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    version                  int         NOT NULL DEFAULT 0
+    version                  INT         NOT NULL DEFAULT 0
 );
+
+CREATE INDEX idx_users_role_id ON users(role_id);
 
 CREATE TRIGGER users_updated_at
     BEFORE UPDATE

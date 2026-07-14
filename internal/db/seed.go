@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"log"
+
 	"project-d-backend/internal/store"
 )
 
@@ -34,26 +35,17 @@ var lastNames = []string{
 	"Rivera", "Campbell", "Mitchell", "Carter", "Roberts",
 }
 
-var phoneNumbers = []string{
-	"+12025550101", "+12025550102", "+12025550103", "+12025550104", "+12025550105",
-	"+12025550106", "+12025550107", "+12025550108", "+12025550109", "+12025550110",
-	"+12025550111", "+12025550112", "+12025550113", "+12025550114", "+12025550115",
-	"+12025550116", "+12025550117", "+12025550118", "+12025550119", "+12025550120",
-	"+12025550121", "+12025550122", "+12025550123", "+12025550124", "+12025550125",
-	"+12025550126", "+12025550127", "+12025550128", "+12025550129", "+12025550130",
-	"+12025550131", "+12025550132", "+12025550133", "+12025550134", "+12025550135",
-	"+12025550136", "+12025550137", "+12025550138", "+12025550139", "+12025550140",
-	"+12025550141", "+12025550142", "+12025550143", "+12025550144", "+12025550145",
-	"+12025550146", "+12025550147", "+12025550148", "+12025550149", "+12025550150",
-}
-
-func Seed(store store.Storage, db *sql.DB) {
+func Seed(storage store.Storage, db *sql.DB) {
 	ctx := context.Background()
 
-	users := generateUsers(100)
+	users, err := generateUsers(100)
+	if err != nil {
+		log.Println("Error generating users:", err)
+		return
+	}
 
 	for _, user := range users {
-		if err := store.Users.Create(ctx, user); err != nil {
+		if err := storage.Users.Create(ctx, user); err != nil {
 			log.Println("Error creating user:", err)
 			return
 		}
@@ -62,24 +54,27 @@ func Seed(store store.Storage, db *sql.DB) {
 	log.Println("Seeding complete")
 }
 
-func generateUsers(num int) []*store.User {
+func generateUsers(num int) ([]*store.User, error) {
 	users := make([]*store.User, num)
 
-	password := "password"
-
 	for i := 0; i < num; i++ {
+		firstName := fmt.Sprintf("%s%d", firstNames[i%len(firstNames)], i)
+		lastName := fmt.Sprintf("%s%d", lastNames[i%len(lastNames)], i)
+		phoneNumber := fmt.Sprintf("+1202555%04d", i+1)
 
-		firstName := firstNames[i%len(firstNames)] + fmt.Sprintf("%d", i)
-		lastName := lastNames[i%len(lastNames)] + fmt.Sprintf("%d", i)
-
-		users[i] = &store.User{
-			FirstName:    &firstName,
-			LastName:     &lastName,
-			Email:        firstNames[i%len(firstNames)] + fmt.Sprintf("%d", i) + "@example.com",
-			PasswordHash: &password,
-			PhoneNumber:  phoneNumbers[i%len(phoneNumbers)] + fmt.Sprintf("%d", i),
+		user := &store.User{
+			FirstName:   &firstName,
+			LastName:    &lastName,
+			Email:       fmt.Sprintf("%s%d@example.com", firstNames[i%len(firstNames)], i),
+			PhoneNumber: &phoneNumber,
 		}
+
+		if err := user.Password.Set("password"); err != nil {
+			return nil, err
+		}
+
+		users[i] = user
 	}
 
-	return users
+	return users, nil
 }

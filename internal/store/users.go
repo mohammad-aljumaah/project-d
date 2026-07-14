@@ -77,8 +77,8 @@ type UserStore struct {
 func (s *UserStore) Create(ctx context.Context, u *User) error {
 
 	query := `
-    INSERT INTO users (email, first_name, last_name, phone_number, password_hash, role_id)
-    VALUES ($1, $2, $3, $4, $5, $6)
+    INSERT INTO users (email, first_name, last_name, phone_number, password_hash)
+    VALUES ($1, $2, $3, $4, $5)
     RETURNING id, status, created_at, updated_at
 	`
 
@@ -96,7 +96,6 @@ func (s *UserStore) Create(ctx context.Context, u *User) error {
 		u.LastName,
 		u.PhoneNumber,
 		u.Password.hash,
-		role,
 	).Scan(
 		&u.ID,
 		&u.Status,
