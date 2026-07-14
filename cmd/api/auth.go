@@ -1,9 +1,17 @@
 package main
 
 import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
 	"errors"
 	"net/http"
 	"project-d-backend/internal/store"
+	"time"
+
+	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
 )
 
 type registerPayload struct {
@@ -20,16 +28,17 @@ func (app *application) registerUserHandler(w http.ResponseWriter, r *http.Reque
 	var payload registerPayload
 
 	if err := readJSON(w, r, &payload); err != nil {
-		app.BadRequestResponse(w, r, err)
+		app.badRequestResponse(w, r, err)
 		return
 	}
 
 	// Validate payload
 	if err := Validate.Struct(payload); err != nil {
-		app.BadRequestResponse(w, r, err)
+		app.badRequestResponse(w, r, err)
 		return
 	}
 
+	// Build user
 	user := &store.User{
 		Email:       payload.Email,
 		FirstName:   &payload.FirstName,
@@ -39,26 +48,32 @@ func (app *application) registerUserHandler(w http.ResponseWriter, r *http.Reque
 
 	// Hash password
 	if err := user.Password.Set(payload.Password); err != nil {
-		app.InternalServerErrorResponse(w, r, err)
+		app.internalServerErrorResponse(w, r, err)
 		return
 	}
 
+	// Create user
 	ctx := r.Context()
 
 	if err := app.store.Users.Create(ctx, user); err != nil {
+
 		switch {
-		case errors.Is(err, store.ErrConflict):
-			app.BadRequestResponse(w, r, errors.New("duplicate email"))
+		case errors.Is(err, store.ErrDuplicateEmail):
+			app.badRequestResponse(w, r, err)
+		case errors.Is(err, store.ErrDuplicateUsername):
+			app.badRequestResponse(w, r, err)
 		default:
-			app.InternalServerErrorResponse(w, r, err)
+			app.internalServerErrorResponse(w, r, err)
 		}
 		return
+
 	}
 
+	// Verify user email
 	// TODO: send email verification
 
 	if err := app.jsonResponse(w, http.StatusCreated, nil); err != nil {
-		app.InternalServerErrorResponse(w, r, err)
+		app.internalServerErrorResponse(w, r, err)
 		return
 	}
 }
@@ -68,44 +83,244 @@ type loginPayload struct {
 	Password string `json:"password" validate:"required,min=8,max=72"`
 }
 
+type authTokenResponse struct {
+	AccessToken  string `json:"access_token"`
+	RefreshToken string `json:"refresh_token"`
+}
+
+type refreshTokenPayload struct {
+	RefreshToken string `json:"refresh_token" validate:"required"`
+}
+
 func (app *application) loginUserHandler(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
 
 	// Read Payload
 	var payload loginPayload
 
 	if err := readJSON(w, r, &payload); err != nil {
-		app.BadRequestResponse(w, r, err)
+		app.badRequestResponse(w, r, err)
 		return
 	}
 
 	// Validate Payload
 	if err := Validate.Struct(payload); err != nil {
-		app.BadRequestResponse(w, r, err)
+		app.badRequestResponse(w, r, err)
 		return
 	}
 
+	// Get user
+
+	user, err := app.store.Users.GetByEmail(ctx, payload.Email)
+	if err != nil {
+		switch {
+		case errors.Is(err, store.ErrNotFound):
+			app.unauthorizedResponse(w, r, errors.New("invalid email or password"))
+		default:
+			app.internalServerErrorResponse(w, r, err)
+		}
+		return
+	}
+
+	// Compare password
+	if err = user.Password.Compare(payload.Password); err != nil {
+		app.unauthorizedResponse(w, r, errors.New("invalid email or password"))
+		return
+	}
+
+	// Generate access token
+	accessToken, err := app.generateAccessToken(user)
+	if err != nil {
+		app.internalServerErrorResponse(w, r, err)
+		return
+	}
+
+	// Generate refresh token
+	refreshToken, err := app.createRefreshToken(ctx, user.ID)
+	if err != nil {
+		app.internalServerErrorResponse(w, r, err)
+		return
+	}
+
+	// Build response
+	data := authTokenResponse{
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+	}
+
+	if err := app.jsonResponse(w, http.StatusOK, data); err != nil {
+		app.internalServerErrorResponse(w, r, err)
+		return
+	}
 }
 
 func (app *application) refreshTokenHandler(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
 
+	// Read payload
+	var payload refreshTokenPayload
+	if err := readJSON(w, r, &payload); err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
+	// Validate payload
+	if err := Validate.Struct(payload); err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
+	// Hash refresh token
+	refreshTokenHash := hashRefreshToken(payload.RefreshToken)
+
+	// Get valid refresh token
+	storedRefreshToken, err := app.store.RefreshTokens.GetValidByHash(ctx, refreshTokenHash)
+	if err != nil {
+		switch {
+		case errors.Is(err, store.ErrNotFound):
+			app.unauthorizedResponse(w, r, errors.New("invalid refresh token"))
+		default:
+			app.internalServerErrorResponse(w, r, err)
+		}
+		return
+	}
+
+	// Get user
+	user, err := app.store.Users.GetByID(ctx, storedRefreshToken.UserID)
+	if err != nil {
+		switch {
+		case errors.Is(err, store.ErrNotFound):
+			app.unauthorizedResponse(w, r, errors.New("invalid refresh token"))
+		default:
+			app.internalServerErrorResponse(w, r, err)
+		}
+		return
+	}
+
+	// Revoke refresh token
+	if err = app.store.RefreshTokens.Revoke(ctx, storedRefreshToken.ID); err != nil {
+		app.internalServerErrorResponse(w, r, err)
+		return
+	}
+
+	// Generate access token
+	accessToken, err := app.generateAccessToken(user)
+	if err != nil {
+		app.internalServerErrorResponse(w, r, err)
+		return
+	}
+
+	// Generate refresh token
+	newRefreshToken, err := app.createRefreshToken(ctx, user.ID)
+	if err != nil {
+		app.internalServerErrorResponse(w, r, err)
+		return
+	}
+
+	// Build response
+	data := authTokenResponse{
+		AccessToken:  accessToken,
+		RefreshToken: newRefreshToken,
+	}
+
+	if err = app.jsonResponse(w, http.StatusOK, data); err != nil {
+		app.internalServerErrorResponse(w, r, err)
+		return
+	}
 }
 
 func (app *application) logoutUserHandler(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
 
+	// Read payload
+	var payload refreshTokenPayload
+	if err := readJSON(w, r, &payload); err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
+	// Validate payload
+	if err := Validate.Struct(payload); err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
+	// Hash refresh token
+	refreshTokenHash := hashRefreshToken(payload.RefreshToken)
+
+	// Get valid refresh token
+	storedRefreshToken, err := app.store.RefreshTokens.GetValidByHash(ctx, refreshTokenHash)
+	if err != nil {
+		switch {
+		case errors.Is(err, store.ErrNotFound):
+			app.unauthorizedResponse(w, r, errors.New("invalid refresh token"))
+		default:
+			app.internalServerErrorResponse(w, r, err)
+		}
+		return
+	}
+
+	// Revoke refresh token
+	if err = app.store.RefreshTokens.Revoke(ctx, storedRefreshToken.ID); err != nil {
+		app.internalServerErrorResponse(w, r, err)
+		return
+	}
+
+	// send success response
+	if err = app.jsonResponse(w, http.StatusNoContent, nil); err != nil {
+		app.internalServerErrorResponse(w, r, err)
+		return
+	}
 }
 
-func (app *application) sendEmailVerificationHandler(w http.ResponseWriter, r *http.Request) {
+// ============================== Helper Functions ==============================
 
+func (app *application) generateAccessToken(user *store.User) (string, error) {
+	now := time.Now()
+
+	claims := jwt.RegisteredClaims{
+		Subject:   user.ID.String(),
+		ExpiresAt: jwt.NewNumericDate(now.Add(app.config.auth.accessToken.expiration)),
+		IssuedAt:  jwt.NewNumericDate(now),
+		NotBefore: jwt.NewNumericDate(now),
+		Issuer:    app.config.auth.accessToken.issuer,
+		Audience:  []string{app.config.auth.accessToken.issuer},
+	}
+
+	return app.authenticator.GenerateToken(claims)
 }
 
-func (app *application) sendPhoneVerificationHandler(w http.ResponseWriter, r *http.Request) {
+func generateRefreshTokenPlaintext() (string, error) {
+	bytes := make([]byte, 32)
 
+	if _, err := rand.Read(bytes); err != nil {
+		return "", err
+	}
+
+	return base64.RawURLEncoding.EncodeToString(bytes), nil
 }
 
-func (app *application) verifyEmailTokenHandler(w http.ResponseWriter, r *http.Request) {
-
+func hashRefreshToken(token string) []byte {
+	hash := sha256.Sum256([]byte(token))
+	return hash[:]
 }
 
-func (app *application) verifyPhoneTokenHandler(w http.ResponseWriter, r *http.Request) {
+func (app *application) createRefreshToken(ctx context.Context, userID uuid.UUID) (string, error) {
+	plaintext, err := generateRefreshTokenPlaintext()
+	if err != nil {
+		return "", err
+	}
 
+	refreshToken := &store.RefreshToken{
+		ID:        uuid.New(),
+		UserID:    userID,
+		TokenHash: hashRefreshToken(plaintext),
+		ExpiresAt: time.Now().Add(app.config.auth.refreshToken.expiration),
+	}
+
+	if err := app.store.RefreshTokens.Create(ctx, refreshToken); err != nil {
+		return "", err
+	}
+
+	return plaintext, nil
 }

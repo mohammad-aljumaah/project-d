@@ -22,8 +22,19 @@ type Storage struct {
 	Users interface {
 		Create(context.Context, *User) error
 		GetByID(context.Context, uuid.UUID) (*User, error)
+		GetByEmail(context.Context, string) (*User, error)
 		Update(context.Context, *User) error
 		Delete(context.Context, uuid.UUID) error
+	}
+	Roles interface {
+		GetByName(context.Context, string) (*Role, error)
+	}
+	RefreshTokens interface {
+		Create(context.Context, *RefreshToken) error
+		GetValidByHash(context.Context, []byte) (*RefreshToken, error)
+		GetByUserID(context.Context, uuid.UUID) ([]*RefreshToken, error)
+		Revoke(context.Context, uuid.UUID) error
+		RevokeAllForUser(context.Context, uuid.UUID) error
 	}
 	ConnectedAccounts interface {
 		Create(context.Context, *ConnectedAccount) error
@@ -51,6 +62,8 @@ type Storage struct {
 func NewStorage(db *sql.DB) Storage {
 	return Storage{
 		Users:             &UserStore{db},
+		Roles:             &RoleStore{db},
+		RefreshTokens:     &RefreshTokenStore{db},
 		ConnectedAccounts: &ConnectedAccountStore{db},
 		Address:           &AddressStore{db},
 		Companies:         &CompanyStore{db},
@@ -59,4 +72,18 @@ func NewStorage(db *sql.DB) Storage {
 		Vouchers:          &VoucherStore{db},
 		Orders:            &OrderStore{db},
 	}
+}
+
+func withTx(db *sql.DB, ctx context.Context, fn func(*sql.Tx) error) error {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+
+	if err := fn(tx); err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+
+	return tx.Commit()
 }

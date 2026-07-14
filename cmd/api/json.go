@@ -37,6 +37,11 @@ type ErrorResponse struct {
 	Data   any            `json:"data"`
 }
 
+// MessageResponse represents a simple message response for handlers that have no content to return.
+type MessageResponse struct {
+	Message string `json:"message"`
+}
+
 // writeJSON Sends JSON response with the given status code and data, Using the standard success JSON response.
 func writeJSON(w http.ResponseWriter, status int, data any) error {
 	w.Header().Set("Content-Type", "application/json")
@@ -66,7 +71,14 @@ func readJSON(w http.ResponseWriter, r *http.Request, data any) error {
 	return decoder.Decode(data)
 }
 
+// jsonResponse Sends JSON response with the given status code and data, Using the standard success JSON response.
 func (app *application) jsonResponse(w http.ResponseWriter, status int, data any) error {
+
+	// If there is no data, send response with no payload.
+	if data == nil {
+		w.WriteHeader(status)
+		return nil
+	}
 
 	envelope := SuccessResponse{
 		Status: StatusResponseSuccess,

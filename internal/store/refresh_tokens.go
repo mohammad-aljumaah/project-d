@@ -38,7 +38,7 @@ func (s *RefreshTokenStore) Create(ctx context.Context, token *RefreshToken) err
 		token.ID,
 		token.UserID,
 		token.TokenHash,
-		token.CreatedAt,
+		token.ExpiresAt,
 	).Scan(
 		&token.ID,
 		&token.CreatedAt,

@@ -12,7 +12,7 @@ func (app *application) healthCheckHandler(w http.ResponseWriter, r *http.Reques
 	}
 
 	if err := app.jsonResponse(w, http.StatusOK, data); err != nil {
-		app.InternalServerErrorResponse(w, r, err)
+		app.internalServerErrorResponse(w, r, err)
 	}
 
 }

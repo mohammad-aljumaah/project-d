@@ -1,4 +1,4 @@
-CREATE TYPE user_status AS ENUM ('active', 'blocked', 'deleted');
+CREATE TYPE user_status AS ENUM ('active', 'suspended', 'deleted');
 
 CREATE TABLE users
 (
@@ -11,6 +11,7 @@ CREATE TABLE users
     email_verified_at        TIMESTAMPTZ,
     phone_number_verified_at TIMESTAMPTZ,
     status                   user_status NOT NULL DEFAULT 'active',
+    role_id                  BIGINT           NOT NULL DEFAULT 1 REFERENCES roles(id),
     deleted_at               TIMESTAMPTZ,
     created_at               TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at               TIMESTAMPTZ NOT NULL DEFAULT NOW(),
