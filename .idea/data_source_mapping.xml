@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="DataSourcePerFileMappings">
+    <file url="file://$PROJECT_DIR$/backend/cmd/migrate/migrations/000001_enable_pgcrypto_extension.down.sql" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/cmd/migrate/migrations/000001_enable_pgcrypto_extension.up.sql" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/cmd/migrate/migrations/000002_create_updated_at_function.down.sql" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/cmd/migrate/migrations/000002_create_updated_at_function.up.sql" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/cmd/migrate/migrations/000003_create_roles_table.down.sql" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/cmd/migrate/migrations/000003_create_roles_table.up.sql" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/cmd/migrate/migrations/000004_create_users_table.down.sql" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/cmd/migrate/migrations/000004_create_users_table.up.sql" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/cmd/migrate/migrations/000005_create_connected_accounts_table.down.sql" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/cmd/migrate/migrations/000005_create_connected_accounts_table.up.sql" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/cmd/migrate/migrations/000006_create_addresses_table.down.sql" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/cmd/migrate/migrations/000006_create_addresses_table.up.sql" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/cmd/migrate/migrations/000007_create_companies_and_cuisines_tables.down.sql" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/cmd/migrate/migrations/000007_create_companies_and_cuisines_tables.up.sql" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/cmd/migrate/migrations/000008_create_branches_and_branch_hours_tables.down.sql" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/cmd/migrate/migrations/000008_create_branches_and_branch_hours_tables.up.sql" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/cmd/migrate/migrations/000009_create_menu_items_and_options_tables.down.sql" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/cmd/migrate/migrations/000009_create_menu_items_and_options_tables.up.sql" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/cmd/migrate/migrations/000010_create_vouchers_and_redemptions_tables.down.sql" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/cmd/migrate/migrations/000010_create_vouchers_and_redemptions_tables.up.sql" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/cmd/migrate/migrations/000011_create_orders_and_order_items_tables.down.sql" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/cmd/migrate/migrations/000011_create_orders_and_order_items_tables.up.sql" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/cmd/migrate/migrations/000012_create_refresh_tokens_table.down.sql" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/cmd/migrate/migrations/000012_create_refresh_tokens_table.up.sql" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/internal/store/refresh_tokens.go" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/internal/store/roles.go" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/internal/store/users.go" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+    <file url="file://$PROJECT_DIR$/backend/scripts/db_init.sql" value="6d32fffd-b470-4753-b54a-e4cc073ebcc7" />
+  </component>
+</project>
