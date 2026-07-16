@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"log"
-	store2 "project-d-backend/backend/internal/store"
+	"project-d-backend/internal/store"
 )
 
 var firstNames = []string{
@@ -34,7 +34,7 @@ var lastNames = []string{
 	"Rivera", "Campbell", "Mitchell", "Carter", "Roberts",
 }
 
-func Seed(storage store2.Storage, db *sql.DB) {
+func Seed(storage store.Storage, db *sql.DB) {
 	ctx := context.Background()
 
 	users, err := generateUsers(100)
@@ -53,15 +53,15 @@ func Seed(storage store2.Storage, db *sql.DB) {
 	log.Println("Seeding complete")
 }
 
-func generateUsers(num int) ([]*store2.User, error) {
-	users := make([]*store2.User, num)
+func generateUsers(num int) ([]*store.User, error) {
+	users := make([]*store.User, num)
 
 	for i := 0; i < num; i++ {
 		firstName := fmt.Sprintf("%s%d", firstNames[i%len(firstNames)], i)
 		lastName := fmt.Sprintf("%s%d", lastNames[i%len(lastNames)], i)
 		phoneNumber := fmt.Sprintf("+1202555%04d", i+1)
 
-		user := &store2.User{
+		user := &store.User{
 			FirstName:   &firstName,
 			LastName:    &lastName,
 			Email:       fmt.Sprintf("%s%d@example.com", firstNames[i%len(firstNames)], i),
