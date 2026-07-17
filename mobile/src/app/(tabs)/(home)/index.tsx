@@ -1,9 +1,9 @@
-import { View, StyleSheet } from 'react-native';
+import {View, StyleSheet, Text} from 'react-native';
 
 const HomeScreen  = () => {
     return (
         <View>
-
+            <Text>Home</Text>
         </View>
     )
 }

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 160" width="440" height="160">
+  <text x="220" y="84" text-anchor="middle"
+        font-family="'IBM Plex Sans Arabic', 'IBM Plex Sans', sans-serif"
+        font-weight="700" font-size="76" fill="#14201A">Wasel</text>
+  <path d="M56 124 C 120 104, 220 144, 336 116"
+        fill="none" stroke="#0FA968" stroke-width="7"
+        stroke-linecap="round" stroke-dasharray="2 18"/>
+  <circle cx="368" cy="112" r="12" fill="#0FA968"/>
+</svg>

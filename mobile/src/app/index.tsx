@@ -11,7 +11,7 @@ export default function Index() {
     useEffect(() => {
         async function decide() {
             const hasOnboarded = await getHasOnboarded();
-            setDestination(hasOnboarded ? '/(main)/home' : '/(onboarding)');
+            setDestination(!hasOnboarded ? '/(main)/home' : '/(onboarding)'); // temp '!'
         }
         decide();
     }, []);
