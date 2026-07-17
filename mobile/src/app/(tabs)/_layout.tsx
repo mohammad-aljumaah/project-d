@@ -1,16 +1,19 @@
-import { View, StyleSheet } from 'react-native';
-import {Tabs} from "expo-router";
+import React from 'react';
+import { Tabs } from 'expo-router';
 
-const TabsLayout  = () => {
+import { TabBar } from '../../components/navigation/TabBar';
+
+const TabsLayout = () => {
     return (
-        <Tabs>
-            <Tabs.Screen name="(home)" options={{ headerShown: false }} />
-            <Tabs.Screen name="(orders)" options={{ headerShown: false }} />
-            <Tabs.Screen name="(account)" options={{ headerShown: false }} />
+        <Tabs
+            screenOptions={{ headerShown: false }}
+            tabBar={(props) => <TabBar {...props} />}
+        >
+            <Tabs.Screen name="(home)" options={{ title: 'Home' }} />
+            <Tabs.Screen name="(orders)" options={{ title: 'Orders' }} />
+            <Tabs.Screen name="(account)" options={{ title: 'Profile' }} />
         </Tabs>
-    )
-}
-
-const styles = StyleSheet.create({});
+    );
+};
 
 export default TabsLayout;

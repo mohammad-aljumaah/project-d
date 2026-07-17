@@ -9,6 +9,7 @@ import { DiscoverPage } from '../../components/onboarding/DiscoverPage';
 import { TrackingPage } from '../../components/onboarding/TrackingPage';
 import { AuthPage } from '../../components/onboarding/AuthPage';
 import { setHasOnboarded, setLanguage } from '../../lib/storage';
+import {SafeAreaView} from "react-native-safe-area-context";
 
 type Language = 'en' | 'ar';
 
@@ -46,7 +47,7 @@ export default function OnboardingScreen() {
     };
 
     return (
-        <View style={styles.container}>
+        <View style={styles.container} >
             {/* page 0 is the only dark (green) background now */}
             <StatusBar style={currentPage === 0 ? 'light' : 'dark'} />
 
