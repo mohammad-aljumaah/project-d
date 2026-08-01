@@ -77,9 +77,9 @@ export default function NotFound() {
 
             <Pressable
                 style={({ pressed }) => [styles.button, pressed && styles.pressed]}
-                onPress={() => router.replace('/')}
+                onPress={() => router.back()}
             >
-                <Text style={styles.buttonText}>Take me home</Text>
+                <Text style={styles.buttonText}>Go back</Text>
             </Pressable>
         </View>
     );
