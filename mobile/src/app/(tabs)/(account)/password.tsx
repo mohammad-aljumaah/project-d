@@ -9,6 +9,8 @@ import { router } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 
 import { colors, fonts, fontSize, radius, space } from '../../../theme/tokens';
+import {usersApi} from "../../../api/users";
+import {ApiError} from "../../../api/client";
 
 type FieldErrors = {
     current?: string;
@@ -75,14 +77,18 @@ const PasswordScreen = () => {
         if (!validate()) return;
 
         setSaving(true);
-        await new Promise((r) => setTimeout(r, 700)); // simulate
-
-        // TODO: api.users.changePassword({ current, next })
-        // For now, treat any non-empty current as correct.
-        // When the API exists, a wrong current password returns 401 → set banner.
-
-        setSaving(false);
-        router.back();
+        try {
+            await usersApi.changePassword(current, next);
+            router.back();
+        } catch (e) {
+            if (e instanceof ApiError && e.kind === 'unauthorized') {
+                setErrors((prev) => ({ ...prev, current: 'Current password is incorrect' }));
+            } else {
+                setBanner(e instanceof ApiError ? e.message : 'Could not change password');
+            }
+        } finally {
+            setSaving(false);
+        }
     };
 
     const canSubmit = current && next && confirm && !saving;
@@ -150,6 +156,14 @@ const PasswordScreen = () => {
                         >
                             {saving ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.saveText}>Update password</Text>}
                         </Pressable>
+
+                        <Pressable
+                            onPress={() => router.push('/(auth)/forgot-password')}
+                            hitSlop={8}
+                            style={styles.forgotRow}
+                        >
+                            <Text style={styles.forgotText}>Forgot password?</Text>
+                        </Pressable>
                     </ScrollView>
                 </KeyboardAvoidingView>
             </SafeAreaView>
@@ -195,6 +209,9 @@ const styles = StyleSheet.create({
     disabled: { opacity: 0.45 },
     saveText: { color: colors.onPrimary, fontFamily: fonts.bold, fontSize: fontSize.md },
     pressed: { opacity: 0.85 },
+
+    forgotRow: { alignSelf: 'flex-end', marginTop: -space[1] },
+    forgotText: { color: colors.primary, fontFamily: fonts.medium, fontSize: fontSize.sm },
 });
 
 export default PasswordScreen;

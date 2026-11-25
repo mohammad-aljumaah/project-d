@@ -3,7 +3,7 @@ CREATE TABLE connected_accounts
     id                  UUID PRIMARY KEY     DEFAULT gen_random_uuid(),
     user_id             UUID        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
     provider            TEXT        NOT NULL, -- 'google', 'apple'
-    provider_account_id TEXT        NOT NULL, -- ('google' or 'apple')'s ID for this person
+    provider_account_id TEXT        NOT NULL, -- ('google' or 'apple')'s Id for this person
     created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 

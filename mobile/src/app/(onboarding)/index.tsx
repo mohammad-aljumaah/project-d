@@ -8,16 +8,16 @@ import { WelcomePage } from '../../components/onboarding/WelcomePage';
 import { DiscoverPage } from '../../components/onboarding/DiscoverPage';
 import { TrackingPage } from '../../components/onboarding/TrackingPage';
 import { AuthPage } from '../../components/onboarding/AuthPage';
-import { setHasOnboarded, setLanguage } from '../../lib/storage';
-import {SafeAreaView} from "react-native-safe-area-context";
-
-type Language = 'en' | 'ar';
+import { setHasOnboarded } from '../../lib/storage';
+import { useLanguage } from '../../context/languageContext';
+import type { Language } from '../../lib/storage';
 
 export default function OnboardingScreen() {
     const pagerRef = useRef<PagerView>(null);
+    const { language, setLanguage } = useLanguage();
 
     const [currentPage, setCurrentPage] = useState(0);
-    const [selectedLanguage, setSelectedLanguage] = useState<Language>('en');
+    const [selectedLanguage, setSelectedLanguage] = useState<Language>(language);
 
     // every exit marks onboarding done, so it never shows again
     const leaveTo = async (path: string) => {
@@ -25,9 +25,9 @@ export default function OnboardingScreen() {
         router.replace(path);
     };
 
-    const changeLanguage = (language: Language) => {
-        setSelectedLanguage(language);   // updates the UI now
-        setLanguage(language);           // persists it for next launch
+    const changeLanguage = async (nextLanguage: Language) => {
+        setSelectedLanguage(nextLanguage);
+        await setLanguage(nextLanguage);
     };
 
     const continueWithGoogle = () => {

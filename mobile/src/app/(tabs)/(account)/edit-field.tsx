@@ -10,6 +10,8 @@ import Svg, { Path } from 'react-native-svg';
 
 import { colors, fonts, fontSize, radius, space } from '../../../theme/tokens';
 import { useUser, type User } from '../../../lib/userStore';
+import {ApiError} from "../../../api/client";
+import {usersApi} from "../../../api/users";
 
 type FieldKey = 'firstName' | 'lastName' | 'email' | 'phone';
 
@@ -30,7 +32,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const EditField = () => {
     const { field } = useLocalSearchParams<{ field: FieldKey }>();
-    const { user, updateUser } = useUser();
+    const { user, refresh: refreshUser } = useUser();
     const cfg = CONFIG[field] ?? CONFIG.firstName;
 
     const [value, setValue] = useState(String(user[field as keyof User] ?? ''));
@@ -66,18 +68,28 @@ const EditField = () => {
         setError(null);
         setPasswordError(null);
         setSaving(true);
-        await new Promise((r) => setTimeout(r, 400));
-
-        // TODO: when the API exists, send { value, password } for sensitive fields.
-        // A wrong password returns 401 → setPasswordError('Incorrect password').
-
-        const v = value.trim();
-        if (field === 'email') updateUser({ email: v.toLowerCase(), emailVerified: false });
-        else if (field === 'phone') updateUser({ phone: v, phoneVerified: false });
-        else updateUser({ [field]: v } as Partial<User>);
-
-        setSaving(false);
-        router.back();
+        try {
+            const v = value.trim();
+            if (field === 'email') {
+                await usersApi.updateEmail(v.toLowerCase(), password);
+            } else if (field === 'phone') {
+                await usersApi.updatePhone(`+965${v}`, password);
+            } else {
+                await usersApi.update({ [field === 'firstName' ? 'first_name' : 'last_name']: v });
+            }
+            await refreshUser();       // pull the updated user (verified flags too)
+            router.back();
+        } catch (e) {
+            if (e instanceof ApiError && e.kind === 'unauthorized') {
+                setPasswordError('Incorrect password');
+            } else if (e instanceof ApiError) {
+                setError(e.message);   // e.g. "email already exists"
+            } else {
+                setError('Could not save. Try again.');
+            }
+        } finally {
+            setSaving(false);
+        }
     };
 
     const canSave = value.trim().length > 0 && !saving;

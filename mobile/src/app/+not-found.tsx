@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
     ghostDot: {
         position: 'absolute',
         top: 30,
-        right: 10,
+        end: 10,
         width: 36,
         height: 36,
         borderRadius: radius.pill,
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
     ghostDotCore: {
         position: 'absolute',
         top: 44,
-        right: 24,
+        end: 24,
         width: 8,
         height: 8,
         borderRadius: radius.pill,

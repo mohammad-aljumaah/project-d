@@ -6,6 +6,7 @@ import {
     View,
     useWindowDimensions,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { WaselWordmark } from '../brand/WaselWordmark';
 import { colors, fonts, fontSize, radius, space } from '../../theme/tokens';
@@ -24,6 +25,7 @@ const WelcomePage = ({
                          selectedLanguage,
                          onLanguageChange,
                      }: WelcomePageProps) => {
+    const { t } = useTranslation();
     const { width: screenWidth } = useWindowDimensions();
 
     const wordmarkWidth = Math.min(screenWidth - 40, 400);
@@ -38,10 +40,10 @@ const WelcomePage = ({
                 />
             </View>
 
-            <Text style={styles.title}>Choose your language</Text>
+            <Text style={styles.title}>{t('onboarding.chooseLanguage')}</Text>
 
             <Text style={styles.subtitle}>
-                You can change this later in settings
+                {t('onboarding.changeLater')}
             </Text>
 
             <View style={styles.languageRow}>
@@ -83,7 +85,7 @@ const WelcomePage = ({
             {currentPage === 0 && (
                 <SwipeHint
                     pageIndex={0}
-                    text="Swipe left to continue"
+                    text={t('onboarding.swipe')}
                     tone="light"
                 />
             )}

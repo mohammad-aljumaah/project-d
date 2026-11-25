@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/lib/pq"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -19,8 +20,9 @@ const (
 )
 
 var (
-	ErrDuplicateEmail    = errors.New("a user with that email already exists")
-	ErrDuplicateUsername = errors.New("a user with that username already exists")
+	ErrDuplicateEmail       = errors.New("a user with that email already exists")
+	ErrDuplicateUsername    = errors.New("a user with that username already exists")
+	ErrDuplicatePhoneNumber = errors.New("a user with that phone number already exists")
 )
 
 type UserColumnKey string
@@ -31,7 +33,7 @@ const (
 )
 
 type User struct {
-	ID                    uuid.UUID     `json:"id"`
+	Id                    uuid.UUID     `json:"id"`
 	Email                 string        `json:"email"`
 	FirstName             *string       `json:"first_name"`
 	LastName              *string       `json:"last_name"`
@@ -97,21 +99,25 @@ func (s *UserStore) Create(ctx context.Context, u *User) error {
 		u.PhoneNumber,
 		u.Password.hash,
 	).Scan(
-		&u.ID,
+		&u.Id,
 		&u.Status,
 		&u.CreatedAt,
 		&u.UpdatedAt,
 	)
 
 	if err != nil {
-		switch {
-		case err.Error() == `pq: duplicate key value violates unique constraint "users_email_key"`:
-			return ErrDuplicateEmail
-		case err.Error() == `pq: duplicate key value violates unique constraint "users_username_key"`:
-			return ErrDuplicateUsername
-		default:
-			return err
+		var pqErr *pq.Error
+		if errors.As(err, &pqErr) && pqErr.Code == "23505" {
+			switch pqErr.Constraint {
+			case "users_email_key":
+				return ErrDuplicateEmail
+			case "users_phone_number_key":
+				return ErrDuplicatePhoneNumber
+			case "users_username_key":
+				return ErrDuplicateUsername
+			}
 		}
+		return err
 	}
 
 	return nil
@@ -160,16 +166,116 @@ func (s *UserStore) Delete(ctx context.Context, userID uuid.UUID) error {
 	})
 }
 
+func (s *UserStore) UpdatePassword(ctx context.Context, u *User) error {
+	query := `
+        UPDATE users SET password_hash = $1, version = version + 1
+        WHERE id = $2 AND deleted_at IS NULL;`
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	res, err := s.db.ExecContext(ctx, query, u.Password.hash, u.Id) // ← .hash read here, in-package
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func (s *UserStore) MarkEmailVerified(ctx context.Context, userID uuid.UUID) error {
+	return s.markVerified(ctx, userID, "email_verified_at")
+}
+
+func (s *UserStore) MarkPhoneVerified(ctx context.Context, userID uuid.UUID) error {
+	return s.markVerified(ctx, userID, "phone_number_verified_at")
+}
+
+func (s *UserStore) markVerified(ctx context.Context, userID uuid.UUID, column string) error {
+	// column is from a fixed internal set above — safe to interpolate
+	query := `UPDATE users SET ` + column + ` = NOW(), version = version + 1
+              WHERE id = $1 AND deleted_at IS NULL;`
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	res, err := s.db.ExecContext(ctx, query, userID)
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func (s *UserStore) UpdateEmail(ctx context.Context, userID uuid.UUID, email string) error {
+	query := `
+        UPDATE users SET email = $1, email_verified_at = NULL, version = version + 1
+        WHERE id = $2 AND deleted_at IS NULL;`
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	res, err := s.db.ExecContext(ctx, query, email, userID)
+	if err != nil {
+		var pqErr *pq.Error
+		if errors.As(err, &pqErr) && pqErr.Code == "23505" && pqErr.Constraint == "users_email_key" {
+			return ErrDuplicateEmail
+		}
+		return err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func (s *UserStore) UpdatePhone(ctx context.Context, userID uuid.UUID, phone string) error {
+	query := `
+        UPDATE users SET phone_number = $1, phone_number_verified_at = NULL, version = version + 1
+        WHERE id = $2 AND deleted_at IS NULL;`
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	res, err := s.db.ExecContext(ctx, query, phone, userID)
+	if err != nil {
+		var pqErr *pq.Error
+		if errors.As(err, &pqErr) && pqErr.Code == "23505" && pqErr.Constraint == "users_phone_number_key" {
+			return ErrDuplicatePhoneNumber
+		}
+		return err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
 // ============================== Private Methods ==============================
 
 func (s *UserStore) getBy(ctx context.Context, column UserColumnKey, value any) (*User, error) {
 	query := `
-		SELECT users.id, email, first_name, last_name, phone_number, password_hash, email_verified_at, 
-		       phone_number_verified_at, status, roles.*, created_at, updated_at, version
-		FROM users
-		JOIN roles ON (users.role_id = roles.id)
-		WHERE ` + string(column) + ` = $1 AND deleted_at IS NULL;
-	`
+    SELECT users.id, users.email, users.first_name, users.last_name,
+           users.phone_number, users.password_hash,
+           users.email_verified_at, users.phone_number_verified_at, users.status,
+           roles.id, roles.name, roles.description, roles.level,
+           users.created_at, users.updated_at, users.version
+    FROM users
+    JOIN roles ON users.role_id = roles.id
+    WHERE ` + string(column) + ` = $1 AND deleted_at IS NULL;`
 
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
@@ -177,7 +283,7 @@ func (s *UserStore) getBy(ctx context.Context, column UserColumnKey, value any) 
 	u := &User{}
 
 	err := s.db.QueryRowContext(ctx, query, value).Scan(
-		&u.ID,
+		&u.Id,
 		&u.Email,
 		&u.FirstName,
 		&u.LastName,
@@ -218,7 +324,7 @@ func (s *UserStore) update(ctx context.Context, tx *sql.Tx, u *User) error {
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
 
-	err := tx.QueryRowContext(ctx, query, u.FirstName, u.LastName, u.ID, u.Version).Scan(&u.Version)
+	err := tx.QueryRowContext(ctx, query, u.FirstName, u.LastName, u.Id, u.Version).Scan(&u.Version)
 
 	if err != nil {
 		switch {

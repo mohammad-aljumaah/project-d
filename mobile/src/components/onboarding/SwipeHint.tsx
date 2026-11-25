@@ -152,9 +152,9 @@ const SwipeHint = ({ pageIndex, text = 'Swipe left to continue', tone = 'dark'}:
 const styles = StyleSheet.create({
     hintWrapper: {
         position: 'absolute',
-        right: 0,
+        end: 0,
         bottom: 130,
-        left: 0,
+        start: 0,
         alignItems: 'center',
     },
 
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
         position: 'relative',
         justifyContent: 'center',
         alignItems: 'flex-end',
-        paddingRight: 15,
+        paddingEnd: 15,
     },
 
     touchIndicator: {

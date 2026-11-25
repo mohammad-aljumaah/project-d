@@ -1,3 +1,4 @@
+import { I18nManager } from 'react-native';
 import { Stack } from 'expo-router';
 
 import { colors } from '../../theme/tokens';
@@ -7,7 +8,7 @@ const AuthLayout = () => {
         <Stack
             screenOptions={{
                 headerShown: false,
-                animation: 'slide_from_right',
+                animation: I18nManager.isRTL ? 'slide_from_left' : 'slide_from_right',
                 contentStyle: { backgroundColor: colors.bg },
             }}
         >

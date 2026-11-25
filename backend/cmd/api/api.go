@@ -4,11 +4,13 @@ import (
 	"net/http"
 	"project-d-backend/backend/internal/auth"
 	"project-d-backend/backend/internal/env"
+	"project-d-backend/backend/internal/notify"
 	"project-d-backend/backend/internal/ratelimiter"
 	"project-d-backend/backend/internal/store"
 	"project-d-backend/backend/internal/store/cache"
 	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 	"go.uber.org/zap"
@@ -22,6 +24,7 @@ type application struct {
 	//mailer        mailer.Client
 	authenticator auth.Authenticator
 	rateLimiter   ratelimiter.Limiter
+	sender        notify.Sender
 }
 
 type config struct {
@@ -109,7 +112,7 @@ func (app *application) mount() http.Handler {
 		r.Route("/accounts", func(r chi.Router) {
 
 			// Public Auth Routes
-			r.Route("/auth", func(r chi.Router) {
+			r.Route("/authentication", func(r chi.Router) {
 
 				r.Post("/register", app.registerUserHandler)
 				r.Post("/login", app.loginUserHandler)
@@ -134,14 +137,17 @@ func (app *application) mount() http.Handler {
 
 				r.Get("/", app.getUserHandler)
 				r.Patch("/", app.updateUserHandler)
+				r.Patch("/password", app.changePasswordHandler)
 				r.Delete("/", app.deleteUserHandler)
 
-				r.Route("/verification", func(r chi.Router) {
+				r.Patch("/email", app.updateEmailHandler)
+				r.Patch("/phone", app.updatePhoneHandler)
 
+				r.Route("/verification", func(r chi.Router) {
 					r.Route("/email", func(r chi.Router) {
 						r.Post("/send", app.sendEmailVerificationHandler)
+						r.Post("/verify", app.verifyEmailTokenHandler)
 					})
-
 					r.Route("/phone", func(r chi.Router) {
 						r.Post("/send", app.sendPhoneVerificationHandler)
 						r.Post("/verify", app.verifyPhoneTokenHandler)
@@ -149,7 +155,14 @@ func (app *application) mount() http.Handler {
 				})
 
 				r.Route("/addresses", func(r chi.Router) {
+					r.Get("/", app.listAddressesHandler)
+					r.Post("/", app.createAddressHandler)
 
+					r.Route("/{addressID}", func(r chi.Router) {
+						r.Patch("/", app.updateAddressHandler)
+						r.Delete("/", app.deleteAddressHandler)
+						r.Post("/default", app.setDefaultAddressHandler)
+					})
 				})
 			})
 
@@ -165,20 +178,33 @@ func (app *application) mount() http.Handler {
 
 		r.Route("/restaurants", func(r chi.Router) {
 
+			r.Get("/", app.listRestaurantsHandler)
+
 			r.Route("/{companyId}", func(r chi.Router) {
 
 				r.Route("/branches/{branchId}", func(r chi.Router) {
-
+					r.Get("/", app.getRestaurantHandler)
+					r.Get("/menu", app.getRestaurantMenuHandler)
 				})
+
 			})
 		})
 
 		r.Route("/orders", func(r chi.Router) {
+			r.Use(app.AccessTokenMiddleware)
 
+			r.Get("/", app.listOrdersHandler)
+			r.Post("/", app.createOrderHandler)
+
+			r.Route("/{orderId}", func(r chi.Router) {
+				r.Get("/", app.getOrderHandler)
+			})
 		})
 
 		r.Route("/vouchers", func(r chi.Router) {
+			r.Use(app.AccessTokenMiddleware)
 
+			r.Post("/validate", app.validateVoucherHandler)
 		})
 	})
 
@@ -186,7 +212,6 @@ func (app *application) mount() http.Handler {
 }
 
 func (app *application) run(mux http.Handler) error {
-
 	srv := &http.Server{
 		Addr:         app.config.addr,
 		Handler:      mux,

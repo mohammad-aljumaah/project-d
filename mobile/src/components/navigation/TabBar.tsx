@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import { useRouter } from 'expo-router';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts, fontSize, radius, space } from '../../theme/tokens';
 
@@ -58,16 +60,18 @@ const ICONS: Record<string, React.FC<{ color: string; active: boolean }>> = {
     '(account)': ProfileIcon,
 };
 
-const LABELS: Record<string, string> = {
-    '(home)': 'Home',
-    '(orders)': 'Orders',
-    '(account)': 'Profile',
+const LABEL_KEYS: Record<string, string> = {
+    '(home)': 'tabs.home',
+    '(orders)': 'tabs.orders',
+    '(account)': 'tabs.profile',
 };
 
 /* ---- the bar ---- */
 
 const TabBar = ({ state, navigation }: BottomTabBarProps) => {
+    const { t } = useTranslation();
     const insets = useSafeAreaInsets();
+    const router = useRouter();
     const [barWidth, setBarWidth] = useState(0);
 
     const tabWidth = barWidth / state.routes.length;
@@ -122,25 +126,37 @@ const TabBar = ({ state, navigation }: BottomTabBarProps) => {
                 const Icon = ICONS[route.name];
 
                 const onPress = () => {
-                    const event = navigation.emit({
+                    const event = navigation?.emit?.({
                         type: 'tabPress',
                         target: route.key,
                         canPreventDefault: true,
                     });
-                    if (!focused && !event.defaultPrevented) {
-                        navigation.navigate(route.name);
+
+                    if (!focused && !event?.defaultPrevented) {
+                        if (navigation?.navigate) {
+                            navigation.navigate(route.name);
+                        } else {
+                            router.navigate(route.name as never);
+                        }
                     }
+                };
+
+                const onLongPress = () => {
+                    navigation?.emit?.({
+                        type: 'tabLongPress',
+                        target: route.key,
+                    });
                 };
 
                 return (
                     <Pressable
                         key={route.key}
                         onPress={onPress}
-                        onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
+                        onLongPress={onLongPress}
                         style={styles.tab}
                         accessibilityRole="button"
                         accessibilityState={focused ? { selected: true } : {}}
-                        accessibilityLabel={LABELS[route.name]}
+                        accessibilityLabel={t(LABEL_KEYS[route.name])}
                     >
                         <View style={styles.iconSlot}>
                             {!focused && Icon && (
@@ -158,7 +174,7 @@ const TabBar = ({ state, navigation }: BottomTabBarProps) => {
                             ]}
                             numberOfLines={1}
                         >
-                            {LABELS[route.name]}
+                            {t(LABEL_KEYS[route.name])}
                         </Text>
                     </Pressable>
                 );

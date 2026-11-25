@@ -12,11 +12,14 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+import { useTranslation } from 'react-i18next';
 
 import { WaselWordmark } from '../../components/brand/WaselWordmark';
 import { colors, fonts, fontSize, radius, space } from '../../theme/tokens';
-import {SafeAreaView} from "react-native-safe-area-context";
+import { useAuth } from '../../context/authContext';
+import { ApiError } from '../../api/client';
 
 type FieldErrors = {
     email?: string;
@@ -29,6 +32,8 @@ type FieldErrors = {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const Register = () => {
+    const { t } = useTranslation();
+
     const [email, setEmail] = useState('');
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
@@ -40,60 +45,85 @@ const Register = () => {
     const [errors, setErrors] = useState<FieldErrors>({});
     const [banner, setBanner] = useState<string | null>(null);
 
+    const { register } = useAuth();
+
     const goBack = () => {
-        if (router.canGoBack()) {
-            router.back();
-        } else {
-            router.replace('/(auth)');
+        if (router.canGoBack()) router.back();
+        else router.replace('/(auth)');
+    };
+
+    const checkField = (field: keyof FieldErrors, value: string): string | undefined => {
+        switch (field) {
+            case 'email':
+                return EMAIL_RE.test(value.trim()) ? undefined : t('auth.errors.validEmail');
+            case 'firstName':
+                return value.trim().length >= 2 ? undefined : t('auth.errors.nameMin');
+            case 'lastName':
+                return value.trim().length >= 2 ? undefined : t('auth.errors.nameMin');
+            case 'phone':
+                return value.length === 8 ? undefined : t('auth.errors.phone');
+            case 'password':
+                return value.length >= 8 ? undefined : t('auth.errors.passwordMin');
         }
     };
 
-    const validate = (): boolean => {
-        const next: FieldErrors = {};
+    const validateField = (field: keyof FieldErrors, value: string) => {
+        setErrors((current) => ({ ...current, [field]: checkField(field, value) }));
+    };
 
-        if (!EMAIL_RE.test(email.trim())) next.email = 'Enter a valid email address';
-        if (firstName.trim().length < 2) next.firstName = 'At least 2 characters';
-        if (lastName.trim().length < 2) next.lastName = 'At least 2 characters';
-        if (phone.length !== 8) next.phone = 'Enter your 8-digit number';
-        if (password.length < 8) next.password = 'At least 8 characters';
+    const clearError = (field: keyof FieldErrors) => {
+        setErrors((current) => ({ ...current, [field]: undefined }));
+    };
+
+    const validateAll = (): boolean => {
+        const next: FieldErrors = {
+            email: checkField('email', email),
+            firstName: checkField('firstName', firstName),
+            lastName: checkField('lastName', lastName),
+            phone: checkField('phone', phone),
+            password: checkField('password', password),
+        };
 
         setErrors(next);
-        return Object.keys(next).length === 0;
+
+        return Object.values(next).every((value) => value === undefined);
     };
 
     const submit = async () => {
         setBanner(null);
-        if (!validate()) return;
+        if (!validateAll()) return;
 
         setSubmitting(true);
+
         try {
-            // TODO: api.auth.register({
-            //   email: email.trim().toLowerCase(),
-            //   first_name: firstName.trim(),
-            //   last_name: lastName.trim(),
-            //   phone_number: `+965${phone}`,   // assembled to E.164 here
-            //   password,
-            // })
-            await new Promise((r) => setTimeout(r, 800)); // placeholder
-            router.replace('/(main)');
-        } catch {
-            setBanner('That email is already registered');
+            await register({
+                email: email.trim().toLowerCase(),
+                first_name: firstName.trim(),
+                last_name: lastName.trim(),
+                phone_number: `+965${phone}`,
+                password,
+            });
+
+            router.replace('/(tabs)/(home)');
+        } catch (e) {
+            setBanner(e instanceof ApiError ? e.message : t('auth.errors.generic'));
         } finally {
             setSubmitting(false);
         }
     };
 
     return (
-        <SafeAreaView style={styles.page}>
+        <SafeAreaView style={styles.page} edges={['top', 'bottom']}>
             <StatusBar style="dark" />
 
             <KeyboardAvoidingView
                 style={styles.flex}
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
             >
                 <ScrollView
                     contentContainerStyle={styles.scroll}
                     keyboardShouldPersistTaps="handled"
+                    keyboardDismissMode="interactive"
                     showsVerticalScrollIndicator={false}
                 >
                     <Pressable style={styles.back} onPress={goBack} hitSlop={12}>
@@ -110,15 +140,11 @@ const Register = () => {
                     </Pressable>
 
                     <View style={styles.logo}>
-                        <WaselWordmark
-                            width={200}
-                            textColor={colors.ink}
-                            routeColor={colors.primary}
-                        />
+                        <WaselWordmark width={200} textColor={colors.ink} routeColor={colors.primary} />
                     </View>
 
-                    <Text style={styles.title}>Create your account</Text>
-                    <Text style={styles.subtitle}>Save your addresses and track every order</Text>
+                    <Text style={styles.title}>{t('auth.createAccountTitle')}</Text>
+                    <Text style={styles.subtitle}>{t('auth.createAccountSubtitle')}</Text>
 
                     {banner && (
                         <View style={styles.errorBanner}>
@@ -129,112 +155,127 @@ const Register = () => {
                     <View style={styles.form}>
                         <View style={styles.nameRow}>
                             <View style={[styles.field, styles.flex]}>
-                                <Text style={styles.label}>First name</Text>
+                                <Text style={styles.label}>{t('auth.firstName')}</Text>
                                 <TextInput
                                     style={[styles.input, errors.firstName && styles.inputError]}
                                     value={firstName}
-                                    onChangeText={setFirstName}
-                                    placeholder="Mohammad"
+                                    onChangeText={(text) => {
+                                        setFirstName(text);
+                                        clearError('firstName');
+                                    }}
+                                    onBlur={() => validateField('firstName', firstName)}
+                                    placeholder={t('auth.firstNamePlaceholder')}
                                     placeholderTextColor={colors.muted}
                                     autoComplete="given-name"
                                     editable={!submitting}
+                                    textAlign="auto"
                                 />
-                                {errors.firstName && (
-                                    <Text style={styles.fieldError}>{errors.firstName}</Text>
-                                )}
+                                {errors.firstName && <Text style={styles.fieldError}>{errors.firstName}</Text>}
                             </View>
 
                             <View style={[styles.field, styles.flex]}>
-                                <Text style={styles.label}>Last name</Text>
+                                <Text style={styles.label}>{t('auth.lastName')}</Text>
                                 <TextInput
                                     style={[styles.input, errors.lastName && styles.inputError]}
                                     value={lastName}
-                                    onChangeText={setLastName}
-                                    placeholder="Ali"
+                                    onChangeText={(text) => {
+                                        setLastName(text);
+                                        clearError('lastName');
+                                    }}
+                                    onBlur={() => validateField('lastName', lastName)}
+                                    placeholder={t('auth.lastNamePlaceholder')}
                                     placeholderTextColor={colors.muted}
                                     autoComplete="family-name"
                                     editable={!submitting}
+                                    textAlign="auto"
                                 />
-                                {errors.lastName && (
-                                    <Text style={styles.fieldError}>{errors.lastName}</Text>
-                                )}
+                                {errors.lastName && <Text style={styles.fieldError}>{errors.lastName}</Text>}
                             </View>
                         </View>
 
                         <View style={styles.field}>
-                            <Text style={styles.label}>Email</Text>
+                            <Text style={styles.label}>{t('auth.email')}</Text>
                             <TextInput
                                 style={[styles.input, errors.email && styles.inputError]}
                                 value={email}
-                                onChangeText={setEmail}
-                                placeholder="you@example.com"
+                                onChangeText={(text) => {
+                                    setEmail(text);
+                                    clearError('email');
+                                }}
+                                onBlur={() => validateField('email', email)}
+                                placeholder={t('auth.emailPlaceholder')}
                                 placeholderTextColor={colors.muted}
                                 keyboardType="email-address"
                                 autoCapitalize="none"
                                 autoComplete="email"
                                 autoCorrect={false}
                                 editable={!submitting}
+                                textAlign="auto"
                             />
                             {errors.email && <Text style={styles.fieldError}>{errors.email}</Text>}
                         </View>
 
                         <View style={styles.field}>
-                            <Text style={styles.label}>Phone number</Text>
+                            <Text style={styles.label}>{t('auth.phoneNumber')}</Text>
                             <View style={styles.phoneRow}>
                                 <View style={styles.prefix}>
                                     <Text style={styles.prefixText}>+965</Text>
                                 </View>
+
                                 <TextInput
-                                    style={[
-                                        styles.input,
-                                        styles.phoneInput,
-                                        errors.phone && styles.inputError,
-                                    ]}
+                                    style={[styles.input, styles.phoneInput, errors.phone && styles.inputError]}
                                     value={phone}
-                                    onChangeText={(t) => setPhone(t.replace(/\D/g, '').slice(0, 8))}
-                                    placeholder="50123456"
+                                    onChangeText={(text) => {
+                                        setPhone(text.replace(/\D/g, '').slice(0, 8));
+                                        clearError('phone');
+                                    }}
+                                    onBlur={() => validateField('phone', phone)}
+                                    placeholder={t('auth.phonePlaceholder')}
                                     placeholderTextColor={colors.muted}
                                     keyboardType="number-pad"
                                     autoComplete="tel"
                                     maxLength={8}
                                     editable={!submitting}
+                                    textAlign="auto"
                                 />
                             </View>
+
                             {errors.phone && <Text style={styles.fieldError}>{errors.phone}</Text>}
                         </View>
 
                         <View style={styles.field}>
-                            <Text style={styles.label}>Password</Text>
+                            <Text style={styles.label}>{t('auth.password')}</Text>
                             <View style={styles.passwordRow}>
                                 <TextInput
-                                    style={[
-                                        styles.input,
-                                        styles.passwordInput,
-                                        errors.password && styles.inputError,
-                                    ]}
+                                    style={[styles.input, styles.passwordInput, errors.password && styles.inputError]}
                                     value={password}
-                                    onChangeText={setPassword}
-                                    placeholder="At least 8 characters"
+                                    onChangeText={(text) => {
+                                        setPassword(text);
+                                        clearError('password');
+                                    }}
+                                    onBlur={() => validateField('password', password)}
+                                    placeholder={t('auth.passwordMinPlaceholder')}
                                     placeholderTextColor={colors.muted}
                                     secureTextEntry={!showPassword}
                                     autoCapitalize="none"
                                     autoComplete="new-password"
                                     maxLength={72}
                                     editable={!submitting}
+                                    textAlign="auto"
                                 />
+
                                 <Pressable
                                     style={styles.eye}
-                                    onPress={() => setShowPassword((s) => !s)}
+                                    onPress={() => setShowPassword((current) => !current)}
                                     hitSlop={8}
                                 >
                                     <Text style={styles.eyeText}>
-                                        {showPassword ? 'Hide' : 'Show'}
+                                        {showPassword ? t('common.hide') : t('common.show')}
                                     </Text>
                                 </Pressable>
                             </View>
-                            {errors.password && (
-                                <Text style={styles.fieldError}>{errors.password}</Text>
-                            )}
+
+                            {errors.password && <Text style={styles.fieldError}>{errors.password}</Text>}
                         </View>
 
                         <Pressable
@@ -249,19 +290,19 @@ const Register = () => {
                             {submitting ? (
                                 <ActivityIndicator color={colors.onPrimary} />
                             ) : (
-                                <Text style={styles.submitText}>Create account</Text>
+                                <Text style={styles.submitText}>{t('auth.createAccount')}</Text>
                             )}
                         </Pressable>
 
                         <Text style={styles.terms}>
-                            By creating an account, you agree to our Terms and Privacy Policy
+                            {t('auth.registerTerms')}
                         </Text>
                     </View>
 
                     <View style={styles.footer}>
-                        <Text style={styles.footerText}>Already have an account? </Text>
+                        <Text style={styles.footerText}>{t('auth.alreadyHaveAccount')}</Text>
                         <Pressable onPress={() => router.replace('/(auth)/login')} hitSlop={8}>
-                            <Text style={styles.footerLink}>Log in</Text>
+                            <Text style={styles.footerLink}>{t('auth.login')}</Text>
                         </Pressable>
                     </View>
                 </ScrollView>
@@ -277,8 +318,8 @@ const styles = StyleSheet.create({
     scroll: {
         flexGrow: 1,
         paddingHorizontal: space[5],
-        paddingTop: 72,
-        paddingBottom: space[6],
+        paddingTop: space[4],
+        paddingBottom: 140,
     },
 
     back: {
@@ -297,6 +338,7 @@ const styles = StyleSheet.create({
         color: colors.ink,
         fontFamily: fonts.bold,
         fontSize: 28,
+        textAlign: 'auto',
     },
 
     subtitle: {
@@ -304,6 +346,7 @@ const styles = StyleSheet.create({
         color: colors.muted,
         fontFamily: fonts.regular,
         fontSize: fontSize.md,
+        textAlign: 'auto',
     },
 
     errorBanner: {
@@ -319,18 +362,18 @@ const styles = StyleSheet.create({
         color: colors.danger,
         fontFamily: fonts.medium,
         fontSize: fontSize.sm,
+        textAlign: 'auto',
     },
 
     form: { marginTop: space[5], gap: space[4] },
-
     nameRow: { flexDirection: 'row', gap: space[3] },
-
     field: { gap: space[2] },
 
     label: {
         color: colors.ink,
         fontFamily: fonts.medium,
         fontSize: fontSize.sm,
+        textAlign: 'auto',
     },
 
     input: {
@@ -351,6 +394,7 @@ const styles = StyleSheet.create({
         color: colors.danger,
         fontFamily: fonts.regular,
         fontSize: fontSize.xs,
+        textAlign: 'auto',
     },
 
     phoneRow: { flexDirection: 'row', gap: space[2] },
@@ -366,29 +410,13 @@ const styles = StyleSheet.create({
         backgroundColor: colors.primarySoft,
     },
 
-    prefixText: {
-        color: colors.ink,
-        fontFamily: fonts.medium,
-        fontSize: fontSize.md,
-    },
-
+    prefixText: { color: colors.ink, fontFamily: fonts.medium, fontSize: fontSize.md },
     phoneInput: { flex: 1 },
 
     passwordRow: { justifyContent: 'center' },
-
     passwordInput: { paddingEnd: 72 },
-
-    eye: {
-        position: 'absolute',
-        end: space[4],
-        paddingVertical: space[2],
-    },
-
-    eyeText: {
-        color: colors.primary,
-        fontFamily: fonts.medium,
-        fontSize: fontSize.sm,
-    },
+    eye: { position: 'absolute', end: space[4], paddingVertical: space[2] },
+    eyeText: { color: colors.primary, fontFamily: fonts.medium, fontSize: fontSize.sm },
 
     submit: {
         minHeight: 56,
@@ -400,12 +428,7 @@ const styles = StyleSheet.create({
     },
 
     submitDisabled: { opacity: 0.45 },
-
-    submitText: {
-        color: colors.onPrimary,
-        fontFamily: fonts.bold,
-        fontSize: fontSize.md,
-    },
+    submitText: { color: colors.onPrimary, fontFamily: fonts.bold, fontSize: fontSize.md },
 
     terms: {
         color: colors.muted,
@@ -426,12 +449,14 @@ const styles = StyleSheet.create({
         color: colors.muted,
         fontFamily: fonts.regular,
         fontSize: fontSize.base,
+        textAlign: 'auto',
     },
 
     footerLink: {
         color: colors.primary,
         fontFamily: fonts.bold,
         fontSize: fontSize.base,
+        textAlign: 'auto',
     },
 
     pressed: { opacity: 0.85 },

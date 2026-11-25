@@ -120,21 +120,21 @@ const TrackingPage = ({currentPage}: TrackingPageProps) => {
                 </Svg>
 
                 {/* restaurant — start */}
-                <View style={[styles.marker, {top: '84%', left: '9%'}]}>
-                    <StoreIcon/>
+                <View style={[styles.marker, { top: '84%', start: '9%' }]}>
+                    <StoreIcon />
                 </View>
 
                 {/* rider — live, featured */}
                 <View style={[styles.marker, styles.riderMarker]}>
                     <Animated.View
-                        style={[styles.riderRing, {transform: [{scale: ringScale}], opacity: ringFade}]}
+                        style={[styles.riderRing, { transform: [{ scale: ringScale }], opacity: ringFade }]}
                     />
-                    <RiderIcon color={colors.primary}/>
+                    <RiderIcon color={colors.primary} />
                 </View>
 
                 {/* home — destination */}
-                <View style={[styles.marker, {top: '9%', right: '9%'}]}>
-                    <HomeIcon/>
+                <View style={[styles.marker, { top: '9%', end: '9%' }]}>
+                    <HomeIcon />
                 </View>
 
                 {/* live status card */}
@@ -231,7 +231,7 @@ const styles = StyleSheet.create({
 
     riderMarker: {
         top: '42%',
-        left: '46%',
+        start: '46%',
         width: 60,
         height: 60,
         borderWidth: 2,
@@ -248,9 +248,9 @@ const styles = StyleSheet.create({
 
     statusCard: {
         position: 'absolute',
-        right: space[4],
+        end: space[4],
         bottom: space[4],
-        left: space[4],
+        start: space[4],
         padding: space[4],
         borderRadius: radius.lg,
         backgroundColor: colors.surface,
@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
         shadowColor: colors.ink,
         shadowOpacity: 0.08,
         shadowRadius: 10,
-        shadowOffset: {width: 0, height: 4},
+        shadowOffset: { width: 0, height: 4 },
         elevation: 4,
     },
 

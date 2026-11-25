@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts, fontSize, radius, space } from '../../theme/tokens';
 import type { Order, OrderStatus } from './OrderCard';
@@ -50,6 +51,7 @@ const stepIndex = (status: OrderStatus) =>
 
 
 const ActiveOrderCard = ({ order, onPress }: { order: Order; onPress?: () => void }) => {
+    const { t } = useTranslation();
     const current = stepIndex(order.status);
     const bob = useRef(new Animated.Value(0)).current;
 
@@ -103,7 +105,9 @@ const ActiveOrderCard = ({ order, onPress }: { order: Order; onPress?: () => voi
                                         <s.Icon color={colors.muted} />
                                     )}
                                 </View>
-                                <Text style={[styles.stepLabel, active && styles.stepLabelActive]}>{s.label}</Text>
+                                <Text style={[styles.stepLabel, active && styles.stepLabelActive]}>
+                                        {t(`orders.status.${s.statuses[0]}`)}
+                                    </Text>
                             </View>
                         </React.Fragment>
                     );
@@ -111,7 +115,7 @@ const ActiveOrderCard = ({ order, onPress }: { order: Order; onPress?: () => voi
             </View>
 
             <Pressable style={styles.trackBtn} onPress={onPress}>
-                <Text style={styles.trackBtnText}>Track order</Text>
+                <Text style={styles.trackBtnText}>{t('orders.trackOrder')}</Text>
             </Pressable>
         </Pressable>
     );

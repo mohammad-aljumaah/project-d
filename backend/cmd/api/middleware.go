@@ -7,6 +7,7 @@ import (
 	store2 "project-d-backend/backend/internal/store"
 	"strings"
 
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 )
 

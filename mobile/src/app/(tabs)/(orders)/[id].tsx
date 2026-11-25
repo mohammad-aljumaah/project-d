@@ -66,7 +66,12 @@ const OrderTrackingScreen = () => {
     useEffect(() => {
         if (isDelivered || isCancelled) return;
         const loop = Animated.loop(
-            Animated.timing(t, { toValue: 1, duration: 4000, easing: Easing.inOut(Easing.quad), useNativeDriver: true })
+            Animated.timing(t, {
+                toValue: 1,
+                duration: 4000,
+                easing: Easing.inOut(Easing.quad),
+                useNativeDriver: false,
+            })
         );
         loop.start();
         return () => loop.stop();
@@ -127,13 +132,13 @@ const OrderTrackingScreen = () => {
                         <Path d="M165 160 C 200 140, 230 110, 250 90" fill="none" stroke={colors.primary} strokeWidth={4.5} strokeLinecap="round" strokeDasharray="1 12" />
                     </Svg>
 
-                    <View style={[styles.mapPin, { top: '70%', left: '17%' }]}>
+                    <View style={[styles.mapPin, { top: '70%', start: '17%' }]}>
                         <Svg width={20} height={20} viewBox="0 0 24 24">
                             <Path d="M4 10 h16 v9 a1 1 0 0 1 -1 1 H5 a1 1 0 0 1 -1 -1 z M4 10 L6 5 h12 l2 5" fill="none" stroke={colors.ink} strokeWidth={1.8} strokeLinejoin="round" />
                         </Svg>
                     </View>
 
-                    <View style={[styles.mapPin, { top: '18%', right: '17%' }]}>
+                    <View style={[styles.mapPin, { top: '18%', end: '17%' }]}>
                         <Svg width={20} height={20} viewBox="0 0 24 24">
                             <Path d="M12 4 L20 11 v8 h-5 v-5 h-6 v5 H4 v-8 z" fill="none" stroke={colors.ink} strokeWidth={1.8} strokeLinejoin="round" />
                         </Svg>

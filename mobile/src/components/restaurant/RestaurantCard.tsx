@@ -6,6 +6,7 @@ import { colors, fonts, fontSize, radius, space } from '../../theme/tokens';
 
 export type Restaurant = {
     id: string;
+    companyId?: string;
     name: string;
     imageUrl: string;
     logoUrl: string;

@@ -5,11 +5,13 @@ import (
 	"project-d-backend/backend/internal/auth"
 	"project-d-backend/backend/internal/db"
 	"project-d-backend/backend/internal/env"
+	"project-d-backend/backend/internal/notify"
 	ratelimiter2 "project-d-backend/backend/internal/ratelimiter"
 	"project-d-backend/backend/internal/store"
 	cache2 "project-d-backend/backend/internal/store/cache"
 	"time"
 
+	"github.com/go-redis/redis/v8"
 	"go.uber.org/zap"
 )
 
@@ -134,6 +136,7 @@ func main() {
 		//mailer:        mailtrap,
 		authenticator: jwtAuthenticator,
 		rateLimiter:   rateLimiter,
+		sender:        notify.ConsoleSender{Logger: logger},
 	}
 
 	mux := app.mount()

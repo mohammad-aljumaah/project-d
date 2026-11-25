@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, Text, Pressable, ScrollView } from 'react-native';
+import { View, StyleSheet, Text, Pressable, ScrollView, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
@@ -7,7 +7,10 @@ import Svg, { Path } from 'react-native-svg';
 
 import { colors, fonts, fontSize, radius, space } from '../../../theme/tokens';
 import { useUser } from '../../../lib/userStore';
-import {KuwaitFlag} from "../../../components/brand/KuwaitFlag";
+import { KuwaitFlag } from '../../../components/brand/KuwaitFlag';
+import { usersApi } from '../../../api/users';
+import { useAuth } from '../../../context/authContext';
+import { verificationApi } from '../../../api/verification';
 
 const BackArrow = () => (
     <Svg width={22} height={22} viewBox="0 0 24 24">
@@ -54,6 +57,40 @@ const InfoRow = ({ label, value, onPress, verified, unverified }: RowProps) => (
 
 const ProfileScreen = () => {
     const { user } = useUser();
+    const { logout } = useAuth();
+
+    const confirmDelete = () => {
+        Alert.alert(
+            'Delete account?',
+            'This permanently removes your account and order history. This can\u2019t be undone.',
+            [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                    text: 'Delete',
+                    style: 'destructive',
+                    onPress: async () => {
+                        try {
+                            await usersApi.deleteAccount();
+                            await logout();
+                            router.replace('/(auth)');
+                        } catch {
+                            Alert.alert('Couldn\u2019t delete account', 'Please try again.');
+                        }
+                    },
+                },
+            ]
+        );
+    };
+
+    const startVerify = async (target: 'email' | 'phone') => {
+        try {
+            if (target === 'email') await verificationApi.sendEmail();
+            else await verificationApi.sendPhone();
+            router.push(`/(tabs)/(account)/verify?target=${target}`);
+        } catch {
+            Alert.alert('Couldn\u2019t send code', 'Please try again.');
+        }
+    };
 
     return (
         <View style={styles.safe}>
@@ -103,7 +140,11 @@ const ProfileScreen = () => {
                             value={user.email}
                             verified={user.emailVerified}
                             unverified={!user.emailVerified}
-                            onPress={() => router.push('/(tabs)/(account)/edit-field?field=email')}
+                            onPress={() =>
+                                user.emailVerified
+                                    ? router.push('/(tabs)/(account)/edit-field?field=email')
+                                    : startVerify('email')
+                            }
                         />
                         <View style={styles.divider} />
                         <InfoRow
@@ -111,7 +152,11 @@ const ProfileScreen = () => {
                             value={`+965 ${user.phone}`}
                             verified={user.phoneVerified}
                             unverified={!user.phoneVerified}
-                            onPress={() => router.push('/(tabs)/(account)/edit-field?field=phone')}
+                            onPress={() =>
+                                user.phoneVerified
+                                    ? router.push('/(tabs)/(account)/edit-field?field=phone')
+                                    : startVerify('phone')
+                            }
                         />
                         <View style={styles.divider} />
                         <Pressable
@@ -142,7 +187,7 @@ const ProfileScreen = () => {
                     </View>
 
                     {/* danger */}
-                    <Pressable style={styles.deleteRow} onPress={() => console.log('delete account')}>
+                    <Pressable style={styles.deleteRow} onPress={confirmDelete}>
                         <Text style={styles.deleteText}>Delete account</Text>
                     </Pressable>
                 </ScrollView>

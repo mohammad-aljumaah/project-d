@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import Svg, { Path, Circle } from 'react-native-svg';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts, fontSize, radius, space } from '../../../theme/tokens';
 import { RouteBackdrop } from '../../../components/brand/RouteBackdrop';
@@ -24,15 +25,20 @@ const EmptyGlyph = () => (
     </Svg>
 );
 
-const Header = () => (
-    <SafeAreaView edges={['top']} style={styles.headerSafe}>
-        <View style={styles.header}>
-            <Text style={styles.headerTitle}>Orders</Text>
-        </View>
-    </SafeAreaView>
-);
+const Header = () => {
+    const { t } = useTranslation();
+
+    return (
+        <SafeAreaView edges={['top']} style={styles.headerSafe}>
+            <View style={styles.header}>
+                <Text style={styles.headerTitle}>{t('orders.title')}</Text>
+            </View>
+        </SafeAreaView>
+    );
+};
 
 const OrdersScreen = () => {
+    const { t } = useTranslation();
     const active = ORDERS.filter((o) => ACTIVE.has(o.status));
     const past = ORDERS.filter((o) => !ACTIVE.has(o.status));
 
@@ -45,10 +51,10 @@ const OrdersScreen = () => {
                 <Header />
                 <View style={styles.center}>
                     <EmptyGlyph />
-                    <Text style={styles.emptyTitle}>Sign in to see your orders</Text>
-                    <Text style={styles.emptyBody}>Log in to track deliveries and reorder your favorites.</Text>
+                    <Text style={styles.emptyTitle}>{t('orders.signInTitle')}</Text>
+                    <Text style={styles.emptyBody}>{t('orders.signInBody')}</Text>
                     <Pressable style={styles.cta} onPress={() => router.push('/(auth)')}>
-                        <Text style={styles.ctaText}>Log in or sign up</Text>
+                        <Text style={styles.ctaText}>{t('account.loginOrSignup')}</Text>
                     </Pressable>
                 </View>
             </View>
@@ -64,10 +70,10 @@ const OrdersScreen = () => {
                 <Header />
                 <View style={styles.center}>
                     <EmptyGlyph />
-                    <Text style={styles.emptyTitle}>No orders yet</Text>
-                    <Text style={styles.emptyBody}>When you place an order, it'll show up here.</Text>
+                    <Text style={styles.emptyTitle}>{t('orders.emptyTitle')}</Text>
+                    <Text style={styles.emptyBody}>{t('orders.emptyBody')}</Text>
                     <Pressable style={styles.cta} onPress={() => router.push('/(tabs)/(home)')}>
-                        <Text style={styles.ctaText}>Browse restaurants</Text>
+                        <Text style={styles.ctaText}>{t('orders.browseRestaurants')}</Text>
                     </Pressable>
                 </View>
             </View>
@@ -83,7 +89,7 @@ const OrdersScreen = () => {
             <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
                 {active.length > 0 && (
                     <>
-                        <Text style={styles.sectionTitle}>Active</Text>
+                        <Text style={styles.sectionTitle}>{t('orders.active')}</Text>
                         <View style={styles.list}>
                             {active.map((o) => (
                                 <ActiveOrderCard
@@ -98,7 +104,7 @@ const OrdersScreen = () => {
 
                 {past.length > 0 && (
                     <>
-                        <Text style={styles.sectionTitle}>Past orders</Text>
+                        <Text style={styles.sectionTitle}>{t('orders.pastOrders')}</Text>
                         <View style={styles.list}>
                             {past.map((o) => (
                                 <OrderCard

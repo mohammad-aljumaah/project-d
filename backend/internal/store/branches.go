@@ -57,6 +57,39 @@ type BranchHours struct {
 	ClosesAt  string    `json:"closes_at"`   // "23:00:00"
 }
 
+type RestaurantListItem struct {
+	CompanyID         uuid.UUID `json:"company_id"`
+	CompanyName       string    `json:"company_name"`
+	LogoURL           *string   `json:"logo_url"`
+	BranchID          uuid.UUID `json:"branch_id"`
+	BranchName        string    `json:"branch_name"`
+	Governorate       string    `json:"governorate"`
+	Area              string    `json:"area"`
+	IsAcceptingOrders bool      `json:"is_accepting_orders"`
+	DeliveryTimeMin   *int      `json:"delivery_time_min"`
+	DeliveryTimeMax   *int      `json:"delivery_time_max"`
+	DeliveryFeeFils   int       `json:"delivery_fee_fils"`
+	MinOrderFils      int       `json:"min_order_fils"`
+}
+
+type RestaurantDetail struct {
+	CompanyID         uuid.UUID      `json:"company_id"`
+	CompanyName       string         `json:"company_name"`
+	Description       *string        `json:"description"`
+	LogoURL           *string        `json:"logo_url"`
+	BranchID          uuid.UUID      `json:"branch_id"`
+	BranchName        string         `json:"branch_name"`
+	Governorate       string         `json:"governorate"`
+	Area              string         `json:"area"`
+	IsAcceptingOrders bool           `json:"is_accepting_orders"`
+	DeliveryTimeMin   *int           `json:"delivery_time_min"`
+	DeliveryTimeMax   *int           `json:"delivery_time_max"`
+	DeliveryFeeFils   int            `json:"delivery_fee_fils"`
+	MinOrderFils      int            `json:"min_order_fils"`
+	PaymentMethods    PaymentMethods `json:"payment_methods"`
+	Hours             []BranchHours  `json:"hours,omitempty"`
+}
+
 type BranchStore struct {
 	db *sql.DB
 }
@@ -97,6 +130,10 @@ func (s *BranchStore) Create(ctx context.Context, b *Branch) error {
 
 	if err = b.PaymentMethods.Validate(); err != nil {
 		return err
+	}
+
+	if b.PhoneNumbers == nil {
+		b.PhoneNumbers = []string{}
 	}
 
 	query := `
@@ -161,4 +198,113 @@ func (s *BranchStore) Create(ctx context.Context, b *Branch) error {
 	}
 
 	return tx.Commit()
+}
+
+func (s *BranchStore) ListRestaurants(ctx context.Context) ([]*RestaurantListItem, error) {
+	query := `
+		SELECT
+			c.id, c.name, c.logo_url,
+			b.id, b.name, b.governorate, b.area, b.is_accepting_orders,
+			b.delivery_time_min, b.delivery_time_max, b.delivery_fee_fils, b.min_order_fils
+		FROM branches b
+		JOIN companies c ON c.id = b.company_id
+		WHERE c.status = 'approved'
+		ORDER BY b.is_accepting_orders DESC, c.name ASC;`
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	rows, err := s.db.QueryContext(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	items := []*RestaurantListItem{}
+	for rows.Next() {
+		it := &RestaurantListItem{}
+		if err := rows.Scan(
+			&it.CompanyID, &it.CompanyName, &it.LogoURL,
+			&it.BranchID, &it.BranchName, &it.Governorate, &it.Area, &it.IsAcceptingOrders,
+			&it.DeliveryTimeMin, &it.DeliveryTimeMax, &it.DeliveryFeeFils, &it.MinOrderFils,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, it)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+func (s *BranchStore) GetRestaurantDetail(ctx context.Context, branchID uuid.UUID) (*RestaurantDetail, error) {
+	query := `
+		SELECT
+			c.id, c.name, c.description, c.logo_url,
+			b.id, b.name, b.governorate, b.area, b.is_accepting_orders,
+			b.delivery_time_min, b.delivery_time_max, b.delivery_fee_fils,
+			b.min_order_fils, b.payment_methods
+		FROM branches b
+		JOIN companies c ON c.id = b.company_id
+		WHERE b.id = $1 AND c.status = 'approved';`
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	detail := &RestaurantDetail{}
+	var paymentMethods []string
+
+	err := s.db.QueryRowContext(ctx, query, branchID).Scan(
+		&detail.CompanyID,
+		&detail.CompanyName,
+		&detail.Description,
+		&detail.LogoURL,
+		&detail.BranchID,
+		&detail.BranchName,
+		&detail.Governorate,
+		&detail.Area,
+		&detail.IsAcceptingOrders,
+		&detail.DeliveryTimeMin,
+		&detail.DeliveryTimeMax,
+		&detail.DeliveryFeeFils,
+		&detail.MinOrderFils,
+		pq.Array(&paymentMethods),
+	)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		return nil, err
+	}
+
+	detail.PaymentMethods = make(PaymentMethods, 0, len(paymentMethods))
+	for _, method := range paymentMethods {
+		detail.PaymentMethods = append(detail.PaymentMethods, PaymentMethod(method))
+	}
+
+	hoursQuery := `
+		SELECT id, branch_id, day_of_week, opens_at::text, closes_at::text
+		FROM branch_hours
+		WHERE branch_id = $1
+		ORDER BY day_of_week ASC, opens_at ASC;`
+
+	rows, err := s.db.QueryContext(ctx, hoursQuery, branchID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		hour := BranchHours{}
+		if err := rows.Scan(&hour.ID, &hour.BranchID, &hour.DayOfWeek, &hour.OpensAt, &hour.ClosesAt); err != nil {
+			return nil, err
+		}
+		detail.Hours = append(detail.Hours, hour)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return detail, nil
 }

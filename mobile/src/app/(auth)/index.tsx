@@ -2,12 +2,15 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useTranslation } from 'react-i18next';
 
 import { WaselWordmark } from '../../components/brand/WaselWordmark';
 import { AuthOptions } from '../../components/auth/AuthOptions';
 import { colors, fonts, fontSize, space } from '../../theme/tokens';
 
 const AuthChoice = () => {
+    const { t } = useTranslation();
+
     return (
         <View style={styles.page}>
             <StatusBar style="dark" />
@@ -20,8 +23,8 @@ const AuthChoice = () => {
                 />
             </View>
 
-            <Text style={styles.title}>Let's get you started</Text>
-            <Text style={styles.subtitle}>Sign in to save your orders and track deliveries</Text>
+            <Text style={styles.title}>{t('auth.startTitle')}</Text>
+            <Text style={styles.subtitle}>{t('auth.startSubtitle')}</Text>
 
             <AuthOptions
                 onGooglePress={() => console.log('Google OAuth')}
@@ -31,7 +34,7 @@ const AuthChoice = () => {
             />
 
             <Text style={styles.terms}>
-                By continuing, you agree to our Terms and Privacy Policy
+                {t('auth.terms')}
             </Text>
         </View>
     );

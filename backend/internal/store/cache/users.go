@@ -8,6 +8,7 @@ import (
 	"project-d-backend/backend/internal/store"
 	"time"
 
+	"github.com/go-redis/redis/v8"
 	"github.com/google/uuid"
 )
 
@@ -40,7 +41,7 @@ func (s *UserStore) Get(ctx context.Context, userID uuid.UUID) (*store.User, err
 }
 
 func (s *UserStore) Set(ctx context.Context, user *store.User) error {
-	cacheKey := fmt.Sprintf("user-%d", user.ID)
+	cacheKey := fmt.Sprintf("user-%d", user.Id)
 
 	bytes, err := json.Marshal(user)
 	if err != nil {

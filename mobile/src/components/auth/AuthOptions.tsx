@@ -1,6 +1,8 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useTranslation } from 'react-i18next';
+
 import { colors, fonts, fontSize, radius, space } from '../../theme/tokens';
 
 type AuthOptionsProps = {
@@ -16,6 +18,8 @@ const AuthOptions = ({
                          onEmailPress,
                          onGuestPress,
                      }: AuthOptionsProps) => {
+    const { t } = useTranslation();
+
     return (
         <View style={styles.actions}>
             <Pressable
@@ -23,7 +27,7 @@ const AuthOptions = ({
                 onPress={onGooglePress}
             >
                 <Text style={styles.oauthIcon}>G</Text>
-                <Text style={styles.oauthText}>Continue with Google</Text>
+                <Text style={styles.oauthText}>{t('auth.continueGoogle')}</Text>
             </Pressable>
 
             <Pressable
@@ -31,12 +35,12 @@ const AuthOptions = ({
                 onPress={onApplePress}
             >
                 <Text style={[styles.oauthIcon, styles.appleText]}></Text>
-                <Text style={[styles.oauthText, styles.appleText]}>Continue with Apple</Text>
+                <Text style={[styles.oauthText, styles.appleText]}>{t('auth.continueApple')}</Text>
             </Pressable>
 
             <View style={styles.dividerRow}>
                 <View style={styles.divider} />
-                <Text style={styles.dividerText}>or</Text>
+                <Text style={styles.dividerText}>{t('common.or')}</Text>
                 <View style={styles.divider} />
             </View>
 
@@ -44,12 +48,12 @@ const AuthOptions = ({
                 style={({ pressed }) => [styles.emailButton, pressed && styles.pressed]}
                 onPress={onEmailPress}
             >
-                <Text style={styles.emailButtonText}>Continue with email</Text>
+                <Text style={styles.emailButtonText}>{t('auth.continueEmail')}</Text>
             </Pressable>
 
             {onGuestPress && (
                 <Pressable style={styles.guestButton} onPress={onGuestPress} hitSlop={12}>
-                    <Text style={styles.guestText}>Continue as guest</Text>
+                    <Text style={styles.guestText}>{t('auth.continueGuest')}</Text>
                 </Pressable>
             )}
         </View>
@@ -75,7 +79,7 @@ const styles = StyleSheet.create({
 
     oauthIcon: {
         position: 'absolute',
-        left: 20,
+        start: 20,
         color: colors.ink,
         fontFamily: fonts.bold,
         fontSize: 20,

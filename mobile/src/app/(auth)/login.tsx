@@ -12,56 +12,96 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+import { useTranslation } from 'react-i18next';
 
 import { WaselWordmark } from '../../components/brand/WaselWordmark';
 import { colors, fonts, fontSize, radius, space } from '../../theme/tokens';
+import { ApiError } from '../../api/client';
+import { useAuth } from '../../context/authContext';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const Login = () => {
+    const { t } = useTranslation();
+
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
 
-    const canSubmit = email.trim().length > 0 && password.length >= 8 && !submitting;
+    const { login } = useAuth();
 
     const goBack = () => {
-        if (router.canGoBack()) {
-            router.back();
-        } else {
-            router.replace('/(onboarding)');
-        }
+        if (router.canGoBack()) router.back();
+        else router.replace('/(auth)');
+    };
+
+    const checkEmail = (value: string) =>
+        EMAIL_RE.test(value.trim()) ? undefined : t('auth.errors.validEmail');
+
+    const checkPassword = (value: string) =>
+        value.length >= 8 ? undefined : t('auth.errors.passwordMin');
+
+    const validateAll = (): boolean => {
+        const next = {
+            email: checkEmail(email),
+            password: checkPassword(password),
+        };
+
+        setFieldErrors(next);
+
+        return !next.email && !next.password;
     };
 
     const submit = async () => {
         setError(null);
+        if (!validateAll()) return;
+
         setSubmitting(true);
+
         try {
-            // TODO: api.auth.login({ email, password }) → store tokens
-            await new Promise((r) => setTimeout(r, 800)); // placeholder
-            goBack();
-        } catch {
-            setError('Invalid email or password');
+            await login(email.trim().toLowerCase(), password);
+            router.replace('/(tabs)/(home)');
+        } catch (e) {
+            if (e instanceof ApiError) {
+                if (e.kind === 'unauthorized') {
+                    setError(t('auth.errors.wrongCredentials'));
+                } else if (e.kind === 'network') {
+                    setError(t('auth.errors.network'));
+                } else if (e.kind === 'rateLimited') {
+                    setError(t('auth.errors.rateLimited'));
+                } else {
+                    setError(e.message);
+                }
+            } else {
+                setError(t('auth.errors.generic'));
+            }
         } finally {
             setSubmitting(false);
         }
     };
 
+    const canSubmit = email.trim().length > 0 && password.length >= 8 && !submitting;
+
     return (
-        <View style={styles.page}>
+        <SafeAreaView style={styles.page} edges={['top', 'bottom']}>
             <StatusBar style="dark" />
 
             <KeyboardAvoidingView
                 style={styles.flex}
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
             >
                 <ScrollView
                     contentContainerStyle={styles.scroll}
                     keyboardShouldPersistTaps="handled"
+                    keyboardDismissMode="interactive"
                     showsVerticalScrollIndicator={false}
                 >
-                    <Pressable style={styles.back} onPress={() => router.back()} hitSlop={12}>
+                    <Pressable style={styles.back} onPress={goBack} hitSlop={12}>
                         <Svg width={22} height={22} viewBox="0 0 24 24">
                             <Path
                                 d="M15 5 L8 12 L15 19"
@@ -75,15 +115,11 @@ const Login = () => {
                     </Pressable>
 
                     <View style={styles.logo}>
-                        <WaselWordmark
-                            width={220}
-                            textColor={colors.ink}
-                            routeColor={colors.primary}
-                        />
+                        <WaselWordmark width={220} textColor={colors.ink} routeColor={colors.primary} />
                     </View>
 
-                    <Text style={styles.title}>Welcome back</Text>
-                    <Text style={styles.subtitle}>Log in to pick up where you left off</Text>
+                    <Text style={styles.title}>{t('auth.welcomeBack')}</Text>
+                    <Text style={styles.subtitle}>{t('auth.loginSubtitle')}</Text>
 
                     {error && (
                         <View style={styles.errorBanner}>
@@ -93,45 +129,59 @@ const Login = () => {
 
                     <View style={styles.form}>
                         <View style={styles.field}>
-                            <Text style={styles.label}>Email</Text>
+                            <Text style={styles.label}>{t('auth.email')}</Text>
                             <TextInput
-                                style={styles.input}
+                                style={[styles.input, fieldErrors.email && styles.inputError]}
                                 value={email}
-                                onChangeText={setEmail}
-                                placeholder="you@example.com"
+                                onChangeText={(text) => {
+                                    setEmail(text);
+                                    setFieldErrors((current) => ({ ...current, email: undefined }));
+                                }}
+                                onBlur={() => setFieldErrors((current) => ({ ...current, email: checkEmail(email) }))}
+                                placeholder={t('auth.emailPlaceholder')}
                                 placeholderTextColor={colors.muted}
                                 keyboardType="email-address"
                                 autoCapitalize="none"
                                 autoComplete="email"
                                 autoCorrect={false}
                                 editable={!submitting}
+                                textAlign="auto"
                             />
+                            {fieldErrors.email && <Text style={styles.fieldError}>{fieldErrors.email}</Text>}
                         </View>
 
                         <View style={styles.field}>
-                            <Text style={styles.label}>Password</Text>
+                            <Text style={styles.label}>{t('auth.password')}</Text>
                             <View style={styles.passwordRow}>
                                 <TextInput
-                                    style={[styles.input, styles.passwordInput]}
+                                    style={[styles.input, styles.passwordInput, fieldErrors.password && styles.inputError]}
                                     value={password}
-                                    onChangeText={setPassword}
-                                    placeholder="••••••••"
+                                    onChangeText={(text) => {
+                                        setPassword(text);
+                                        setFieldErrors((current) => ({ ...current, password: undefined }));
+                                    }}
+                                    onBlur={() => setFieldErrors((current) => ({ ...current, password: checkPassword(password) }))}
+                                    placeholder={t('auth.passwordPlaceholder')}
                                     placeholderTextColor={colors.muted}
                                     secureTextEntry={!showPassword}
                                     autoCapitalize="none"
                                     autoComplete="password"
                                     editable={!submitting}
+                                    textAlign="auto"
                                 />
+
                                 <Pressable
                                     style={styles.eye}
-                                    onPress={() => setShowPassword((s) => !s)}
+                                    onPress={() => setShowPassword((current) => !current)}
                                     hitSlop={8}
                                 >
                                     <Text style={styles.eyeText}>
-                                        {showPassword ? 'Hide' : 'Show'}
+                                        {showPassword ? t('common.hide') : t('common.show')}
                                     </Text>
                                 </Pressable>
                             </View>
+
+                            {fieldErrors.password && <Text style={styles.fieldError}>{fieldErrors.password}</Text>}
                         </View>
 
                         <Pressable
@@ -146,20 +196,20 @@ const Login = () => {
                             {submitting ? (
                                 <ActivityIndicator color={colors.onPrimary} />
                             ) : (
-                                <Text style={styles.submitText}>Log in</Text>
+                                <Text style={styles.submitText}>{t('auth.login')}</Text>
                             )}
                         </Pressable>
                     </View>
 
                     <View style={styles.footer}>
-                        <Text style={styles.footerText}>New to Wasel? </Text>
+                        <Text style={styles.footerText}>{t('auth.newToWasel')}</Text>
                         <Pressable onPress={() => router.replace('/(auth)/register')} hitSlop={8}>
-                            <Text style={styles.footerLink}>Create an account</Text>
+                            <Text style={styles.footerLink}>{t('auth.createAccount')}</Text>
                         </Pressable>
                     </View>
                 </ScrollView>
             </KeyboardAvoidingView>
-        </View>
+        </SafeAreaView>
     );
 };
 
@@ -170,8 +220,8 @@ const styles = StyleSheet.create({
     scroll: {
         flexGrow: 1,
         paddingHorizontal: space[5],
-        paddingTop: 72,
-        paddingBottom: space[6],
+        paddingTop: space[4],
+        paddingBottom: 140,
     },
 
     back: {
@@ -183,15 +233,14 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
     },
 
-    logo: {
-        alignItems: 'center',
-    },
+    logo: { alignItems: 'center' },
 
     title: {
         marginTop: space[5],
         color: colors.ink,
         fontFamily: fonts.bold,
         fontSize: 28,
+        textAlign: 'auto',
     },
 
     subtitle: {
@@ -199,6 +248,7 @@ const styles = StyleSheet.create({
         color: colors.muted,
         fontFamily: fonts.regular,
         fontSize: fontSize.md,
+        textAlign: 'auto',
     },
 
     errorBanner: {
@@ -214,19 +264,17 @@ const styles = StyleSheet.create({
         color: colors.danger,
         fontFamily: fonts.medium,
         fontSize: fontSize.sm,
+        textAlign: 'auto',
     },
 
-    form: {
-        marginTop: space[5],
-        gap: space[4],
-    },
-
+    form: { marginTop: space[5], gap: space[4] },
     field: { gap: space[2] },
 
     label: {
         color: colors.ink,
         fontFamily: fonts.medium,
         fontSize: fontSize.sm,
+        textAlign: 'auto',
     },
 
     input: {
@@ -241,21 +289,19 @@ const styles = StyleSheet.create({
         fontSize: fontSize.md,
     },
 
+    inputError: { borderColor: colors.danger },
+
+    fieldError: {
+        color: colors.danger,
+        fontFamily: fonts.regular,
+        fontSize: fontSize.xs,
+        textAlign: 'auto',
+    },
+
     passwordRow: { justifyContent: 'center' },
-
     passwordInput: { paddingEnd: 72 },
-
-    eye: {
-        position: 'absolute',
-        end: space[4],
-        paddingVertical: space[2],
-    },
-
-    eyeText: {
-        color: colors.primary,
-        fontFamily: fonts.medium,
-        fontSize: fontSize.sm,
-    },
+    eye: { position: 'absolute', end: space[4], paddingVertical: space[2] },
+    eyeText: { color: colors.primary, fontFamily: fonts.medium, fontSize: fontSize.sm },
 
     submit: {
         minHeight: 56,
@@ -267,18 +313,11 @@ const styles = StyleSheet.create({
     },
 
     submitDisabled: { opacity: 0.45 },
-
-    submitText: {
-        color: colors.onPrimary,
-        fontFamily: fonts.bold,
-        fontSize: fontSize.md,
-    },
-
+    submitText: { color: colors.onPrimary, fontFamily: fonts.bold, fontSize: fontSize.md },
     pressed: { opacity: 0.85 },
 
     footer: {
         marginTop: 'auto',
-        marginBottom: space[6],
         paddingTop: space[6],
         flexDirection: 'row',
         justifyContent: 'center',
@@ -288,12 +327,14 @@ const styles = StyleSheet.create({
         color: colors.muted,
         fontFamily: fonts.regular,
         fontSize: fontSize.base,
+        textAlign: 'auto',
     },
 
     footerLink: {
         color: colors.primary,
         fontFamily: fonts.bold,
         fontSize: fontSize.base,
+        textAlign: 'auto',
     },
 });
 

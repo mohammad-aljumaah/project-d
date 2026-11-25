@@ -1,0 +1,1 @@
+TRUNCATE users, companies, branches, branch_hours, menu_categories, items CASCADE;

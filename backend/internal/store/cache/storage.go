@@ -2,7 +2,7 @@ package cache
 
 import (
 	"context"
-	"project-d-backend/internal/store"
+	"project-d-backend/backend/internal/store"
 
 	"github.com/go-redis/redis/v8"
 	"github.com/google/uuid"

@@ -110,8 +110,8 @@ const DiscoverPage = ({ currentPage }: DiscoverPageProps) => {
                 </Svg>
 
                 {/* area names — it's a real neighborhood */}
-                <Text style={[styles.areaLabel, { top: '30%', left: '7%' }]}>SALMIYA</Text>
-                <Text style={[styles.areaLabel, { top: '68%', right: '9%' }]}>HAWALLY</Text>
+                <Text style={[styles.areaLabel, { top: '30%', start: '7%' }]}>SALMIYA</Text>
+                <Text style={[styles.areaLabel, { top: '68%', end: '9%' }]}>HAWALLY</Text>
 
                 {/* you — start of the route */}
                 <View style={styles.userLocation}>
@@ -122,10 +122,10 @@ const DiscoverPage = ({ currentPage }: DiscoverPageProps) => {
                 </View>
 
                 {/* neighborhood restaurants */}
-                <View style={[styles.restaurantPin, { top: '34%', left: '24%' }]}>
+                <View style={[styles.restaurantPin, { top: '34%', start: '24%' }]}>
                     <CoffeeIcon />
                 </View>
-                <View style={[styles.restaurantPin, { top: '52%', left: '52%' }]}>
+                <View style={[styles.restaurantPin, { top: '52%', start: '52%' }]}>
                     <PizzaIcon />
                 </View>
 
@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
     userLocation: {
         position: 'absolute',
         top: '87%',
-        left: '9%',
+        start: '9%',
         width: 28,
         height: 28,
         alignItems: 'center',
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     },
     featuredPin: {
         top: '8%',
-        right: '7%',
+        end: '7%',
         width: 58,
         height: 58,
         borderWidth: 2,
@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
     featuredCard: {
         position: 'absolute',
         top: '22%',
-        right: '4%',
+        end: '4%',
         paddingVertical: space[2],
         paddingHorizontal: space[3],
         borderRadius: radius.md,

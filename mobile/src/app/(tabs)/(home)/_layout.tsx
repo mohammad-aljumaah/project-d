@@ -1,4 +1,3 @@
-import { View, StyleSheet } from 'react-native';
 import {Stack} from "expo-router";
 
 const HomeLayout  = () => {
@@ -8,10 +7,14 @@ const HomeLayout  = () => {
                 headerShown: false,
             }}>
             <Stack.Screen name="index" options={{ headerShown: false }} />
+            <Stack.Screen name="[branchId]" options={{ headerShown: false }} />
+            <Stack.Screen name="item" options={{ headerShown: false }} />
+            <Stack.Screen name="cart" options={{ headerShown: false }} />
+            <Stack.Screen name="checkout" options={{ headerShown: false }} />
         </Stack>
     )
 }
 
-const styles = StyleSheet.create({});
+
 
 export default HomeLayout;

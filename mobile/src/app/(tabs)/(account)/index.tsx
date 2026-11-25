@@ -1,18 +1,25 @@
 import React from 'react';
-import { View, StyleSheet, Text, Pressable, ScrollView } from 'react-native';
+import { View, StyleSheet, Text, Pressable, ScrollView, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts, fontSize, radius, space } from '../../../theme/tokens';
 import { RouteBackdrop } from '../../../components/brand/RouteBackdrop';
 import { useUser } from '../../../lib/userStore';
+import { useAuth } from '../../../context/authContext';
+import { useLanguage } from '../../../context/languageContext';
+import { useCart } from '../../../lib/cartStore';
+
 
 const APP_VERSION = '1.0.0';
 
 // TODO: replace with real auth state when the API client exists
 const isLoggedIn = true;
+
+
 
 const Chevron = () => (
     <Svg width={18} height={18} viewBox="0 0 24 24">
@@ -38,8 +45,28 @@ const icon = (path: string, danger?: boolean) => (
 );
 
 const AccountScreen = () => {
+    const { t } = useTranslation();
+    const { language } = useLanguage();
     const { user } = useUser();
     const initials = `${user.firstName[0] ?? ''}${user.lastName[0] ?? ''}`;
+    const { logout } = useAuth();
+    const cart = useCart();
+
+    const currentLanguageLabel = language === 'ar' ? t('common.arabic') : t('common.english');
+
+    const confirmLogout = () => {
+        Alert.alert(t('account.logoutTitle'), t('account.logoutMessage'), [
+            { text: t('common.cancel'), style: 'cancel' },
+            {
+                text: t('account.logout'),
+                style: 'destructive',
+                onPress: async () => {
+                    await logout();
+                    router.replace('/(auth)');
+                },
+            },
+        ]);
+    };
 
     return (
         <View style={styles.safe}>
@@ -49,7 +76,7 @@ const AccountScreen = () => {
             {/* green header */}
             <SafeAreaView edges={['top']} style={styles.headerSafe}>
                 <View style={styles.header}>
-                    <Text style={styles.headerTitle}>Account</Text>
+                    <Text style={styles.headerTitle}>{t('account.title')}</Text>
 
                     {isLoggedIn ? (
                         <Pressable
@@ -69,9 +96,9 @@ const AccountScreen = () => {
                         </Pressable>
                     ) : (
                         <View style={styles.guestRow}>
-                            <Text style={styles.guestText}>Sign in to save addresses and track orders</Text>
+                            <Text style={styles.guestText}>{t('account.guestText')}</Text>
                             <Pressable style={styles.guestButton} onPress={() => router.push('/(auth)')}>
-                                <Text style={styles.guestButtonText}>Log in or sign up</Text>
+                                <Text style={styles.guestButtonText}>{t('account.loginOrSignup')}</Text>
                             </Pressable>
                         </View>
                     )}
@@ -80,31 +107,33 @@ const AccountScreen = () => {
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
                 {/* My account */}
-                <Text style={styles.sectionTitle}>My account</Text>
+                <Text style={styles.sectionTitle}>{t('account.myAccount')}</Text>
                 <View style={styles.card}>
-                    <Row icon={icon('M12 21 C12 21 5 14.5 5 9.5 A7 7 0 0 1 19 9.5 C19 14.5 12 21 12 21 Z M12 12 a2.5 2.5 0 1 0 0 -5 a2.5 2.5 0 0 0 0 5')} label="My Addresses" onPress={() => console.log('addresses')} />
+                    <Row icon={icon('M12 21 C12 21 5 14.5 5 9.5 A7 7 0 0 1 19 9.5 C19 14.5 12 21 12 21 Z M12 12 a2.5 2.5 0 1 0 0 -5 a2.5 2.5 0 0 0 0 5')} label={t('account.myAddresses')} onPress={() => router.push('/(tabs)/(account)/addresses')} />
                     <View style={styles.divider} />
-                    <Row icon={icon('M3 8 h18 M3 8 v9 a1 1 0 0 0 1 1 h16 a1 1 0 0 0 1 -1 V8 M3 8 l2 -4 h14 l2 4 M8 12 h4')} label="Payment methods" onPress={() => console.log('payment')} />
+                    <Row icon={icon('M3 8 h18 M3 8 v9 a1 1 0 0 0 1 1 h16 a1 1 0 0 0 1 -1 V8 M3 8 l2 -4 h14 l2 4 M8 12 h4')} label={t('account.paymentMethods')} onPress={() => console.log('payment')} />
                     <View style={styles.divider} />
-                    <Row icon={icon('M6 4 h9 l3 3 v13 a1 1 0 0 1 -1 1 H6 a1 1 0 0 1 -1 -1 V5 a1 1 0 0 1 1 -1 M9 12 h6 M9 16 h4')} label="My Orders" onPress={() => router.push('/(tabs)/(orders)')} />
+                    <Row icon={icon('M6 4 h9 l3 3 v13 a1 1 0 0 1 -1 1 H6 a1 1 0 0 1 -1 -1 V5 a1 1 0 0 1 1 -1 M9 12 h6 M9 16 h4')} label={t('account.myOrders')} onPress={() => router.push('/(tabs)/(orders)')} />
+                    <View style={styles.divider} />
+                    <Row icon={icon('M5 8 h14 l-1 10 a1.5 1.5 0 0 1 -1.5 1.4 H7.5 A1.5 1.5 0 0 1 6 18 z M8 8 V6 a4 4 0 0 1 8 0 V8')} label="My Cart" value={cart.itemCount > 0 ? `${cart.itemCount} ${cart.itemCount === 1 ? 'item' : 'items'}` : undefined} onPress={() => router.push('/(tabs)/(home)/cart')} />
                 </View>
 
                 {/* Preferences */}
-                <Text style={styles.sectionTitle}>Preferences</Text>
+                <Text style={styles.sectionTitle}>{t('account.preferences')}</Text>
                 <View style={styles.card}>
-                    <Row icon={icon('M3 5 h13 M9 3 v2 M6 5 c0 5 4 8 8 9 M11 5 c0 4 -3 7 -7 9 M14 20 l4 -9 l4 9 M15.5 17 h5')} label="Language" value="English" onPress={() => console.log('language')} />
+                    <Row icon={icon('M3 5 h13 M9 3 v2 M6 5 c0 5 4 8 8 9 M11 5 c0 4 -3 7 -7 9 M14 20 l4 -9 l4 9 M15.5 17 h5')} label={t('common.language')} value={currentLanguageLabel} onPress={() => router.push('/(tabs)/(account)/language')} />
                     <View style={styles.divider} />
-                    <Row icon={icon('M12 4 a6 6 0 0 0 -6 6 v4 l-2 3 h16 l-2 -3 v-4 a6 6 0 0 0 -6 -6 M10 20 a2 2 0 0 0 4 0')} label="Notifications" onPress={() => console.log('notifications')} />
+                    <Row icon={icon('M12 4 a6 6 0 0 0 -6 6 v4 l-2 3 h16 l-2 -3 v-4 a6 6 0 0 0 -6 -6 M10 20 a2 2 0 0 0 4 0')} label={t('account.notifications')} onPress={() => console.log('notifications')} />
                 </View>
 
                 {/* Support */}
-                <Text style={styles.sectionTitle}>Support</Text>
+                <Text style={styles.sectionTitle}>{t('account.support')}</Text>
                 <View style={styles.card}>
-                    <Row icon={icon('M12 21 a9 9 0 1 0 0 -18 a9 9 0 0 0 0 18 M9.5 9 a2.5 2.5 0 0 1 4.5 1.5 c0 1.5 -2 2 -2 3.5 M12 17 h.01')} label="Help Center" onPress={() => router.push('/(tabs)/(account)/help')} />
+                    <Row icon={icon('M12 21 a9 9 0 1 0 0 -18 a9 9 0 0 0 0 18 M9.5 9 a2.5 2.5 0 0 1 4.5 1.5 c0 1.5 -2 2 -2 3.5 M12 17 h.01')} label={t('account.helpCenter')} onPress={() => router.push('/(tabs)/(account)/help')} />
                     <View style={styles.divider} />
-                    <Row icon={icon('M4 5 h16 a1 1 0 0 1 1 1 v11 a1 1 0 0 1 -1 1 H4 a1 1 0 0 1 -1 -1 V6 a1 1 0 0 1 1 -1 M3.5 6 L12 12 L20.5 6')} label="Contact us" onPress={() => router.push('/(tabs)/(account)/contact')} />
+                    <Row icon={icon('M4 5 h16 a1 1 0 0 1 1 1 v11 a1 1 0 0 1 -1 1 H4 a1 1 0 0 1 -1 -1 V6 a1 1 0 0 1 1 -1 M3.5 6 L12 12 L20.5 6')} label={t('account.contactUs')} onPress={() => router.push('/(tabs)/(account)/contact')} />
                     <View style={styles.divider} />
-                    <Row icon={icon('M12 21 a9 9 0 1 0 0 -18 a9 9 0 0 0 0 18 M12 11 v6 M12 7 h.01')} label="About Wasel" onPress={() => router.push('/(tabs)/(account)/about')} />
+                    <Row icon={icon('M12 21 a9 9 0 1 0 0 -18 a9 9 0 0 0 0 18 M12 11 v6 M12 7 h.01')} label={t('account.aboutWasel')} onPress={() => router.push('/(tabs)/(account)/about')} />
                 </View>
 
                 {/* Logout */}
@@ -112,14 +141,14 @@ const AccountScreen = () => {
                     <View style={[styles.card, styles.logoutCard]}>
                         <Row
                             icon={icon('M15 4 h3 a1 1 0 0 1 1 1 v14 a1 1 0 0 1 -1 1 h-3 M10 8 l-4 4 4 4 M6 12 h9', true)}
-                            label="Log out"
+                            label={t('account.logout')}
                             danger
-                            onPress={() => console.log('logout')}
+                            onPress={confirmLogout}
                         />
                     </View>
                 )}
 
-                <Text style={styles.version}>Wasel v{APP_VERSION}</Text>
+                <Text style={styles.version}>{t('account.version', { version: APP_VERSION })}</Text>
             </ScrollView>
         </View>
     );

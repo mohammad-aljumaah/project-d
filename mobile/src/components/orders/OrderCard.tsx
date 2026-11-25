@@ -1,6 +1,7 @@
 import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts, fontSize, radius, space } from '../../theme/tokens';
 
@@ -34,7 +35,8 @@ const STATUS: Record<OrderStatus, { label: string; tone: 'active' | 'done' | 'ca
 };
 
 const StatusPill = ({ status }: { status: OrderStatus }) => {
-    const { label, tone } = STATUS[status];
+    const { t } = useTranslation();
+    const { tone } = STATUS[status];
     const style =
         tone === 'active' ? styles.pillActive :
             tone === 'cancelled' ? styles.pillCancelled :
@@ -46,12 +48,13 @@ const StatusPill = ({ status }: { status: OrderStatus }) => {
     return (
         <View style={[styles.pill, style]}>
             {tone === 'active' && <View style={styles.liveDot} />}
-            <Text style={[styles.pillText, textStyle]}>{label}</Text>
+            <Text style={[styles.pillText, textStyle]}>{t(`orders.status.${status}`)}</Text>
         </View>
     );
 };
 
 const OrderCard = ({ order, onPress }: { order: Order; onPress?: () => void }) => {
+    const { t } = useTranslation();
     const active = STATUS[order.status].tone === 'active';
     return (
         <Pressable style={({ pressed }) => [styles.card, pressed && styles.pressed]} onPress={onPress}>
@@ -76,7 +79,7 @@ const OrderCard = ({ order, onPress }: { order: Order; onPress?: () => void }) =
                         <Text style={styles.etaText}>{order.etaMinutes} min</Text>
                     </View>
                 ) : order.status === 'delivered' ? (
-                    <Text style={styles.reorder}>Reorder</Text>
+                    <Text style={styles.reorder}>{t('orders.reorder')}</Text>
                 ) : null}
             </View>
         </Pressable>
